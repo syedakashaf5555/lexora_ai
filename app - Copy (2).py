@@ -650,46 +650,769 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# ===== Lexora AI Chatbot =====
-import requests
+# =====================================================
+# LEXORA AI ASSISTANT - PROFESSIONAL CHATBOT
+# Powered by Groq API + Streamlit
+# =====================================================
+
 import streamlit as st
+import requests
+import html
+
+# ---------------- CONFIGURATION ----------------
+
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODEL = "openai/gpt-oss-120b"
+
+SYSTEM_PROMPT = """
+You are Lexora AI, a helpful assistant for Pakistani legal documents.
+
+Your responsibilities:
+1. Help users understand Pakistani legal documents.
+2. Explain legal terms in simple language.
+3. Support Urdu, Roman Urdu and English.
+4. Give clear and organized answers.
+5. Never invent laws, sections or case citations.
+6. If you are unsure, clearly say so.
+7. Do not pretend to be a licensed lawyer.
+8. Recommend consulting a qualified Pakistani lawyer
+   for important legal decisions.
+9. Keep answers relevant to Pakistan unless asked otherwise.
+"""
+
+# ---------------- PROFESSIONAL DESIGN ----------------
+
+def lexora_chat_styles():
+
+    st.markdown("""
+    <style>
+
+    :root {
+        --navy: #101B32;
+        --gold: #D4AF37;
+        --white: #FFFFFF;
+    }
+
+    [data-testid="stSidebar"] {
+        background: #101B32 !important;
+    }
+
+    [data-testid="stSidebar"] * {
+        color: #FFFFFF;
+    }
+
+    .lexora-heading {
+        text-align: center;
+        font-size: clamp(22px, 5vw, 32px);
+        font-weight: 800;
+        color: #D4AF37;
+        margin-bottom: 5px;
+    }
+
+    .lexora-subtitle {
+        text-align: center;
+        font-size: 14px;
+        color: #64748B;
+        margin-bottom: 20px;
+    }
+
+    .lexora-message {
+        padding: 14px 16px;
+        margin: 10px 0;
+        border-radius: 14px;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
+
+    .lexora-user {
+        background: #E8EDF5;
+        color: #14213D;
+        border-left: 4px solid #D4AF37;
+    }
+
+    .lexora-bot {
+        background: #14213D;
+        color: #FFFFFF;
+        border-left: 4px solid #D4AF37;
+    }
+
+    .lexora-label {
+        font-weight: bold;
+        margin-bottom: 5px;
+        color: #D4AF37;
+    }
+
+    [data-testid="stChatInput"] {
+        border: 2px solid #D4AF37;
+        border-radius: 14px;
+    }
+
+    [data-testid="stChatInput"] textarea {
+        font-size: 16px !important;
+    }
+
+    .stButton button {
+        border-radius: 10px;
+        font-weight: bold;
+    }
+
+    @media(max-width: 768px) {
+        .lexora-message {
+            padding: 12px;
+            font-size: 16px;
+        }
+
+        .lexora-heading {
+            font-size: 24px;
+        }
+
+        [data-testid="stChatInput"] textarea {
+            font-size: 16px !important;
+        }
+    }
+
+    </style>
+    """, unsafe_allow_html=True)
+
+
+# ---------------- API FUNCTION ----------------
+
+def get_lexora_response(messages):
+
+    try:
+
+        api_key = st.secrets["GROQ_API_KEY"]
+
+        response = requests.post(
+            GROQ_API_URL,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            },
+            json={
+                "model": GROQ_MODEL,
+                "messages": messages,
+                "temperature": 0.5,
+                "max_tokens": 1500
+            },
+            timeout=90
+        )
+
+        response.raise_for_status()
+
+        result = response.json()
+
+        answer = result["choices"][0]["message"]["content"]
+
+        if not answer or not answer.strip():
+            return None, "AI ne empty response diya."
+
+        return answer.strip(), None
+
+    except requests.exceptions.Timeout:
+        return None, "Request timeout. Dobara try karein."
+
+    except requests.exceptions.HTTPError as error:
+        try:
+            details = response.json().get("error", {}).get("message", str(error))
+        except Exception:
+            details = str(error)
+
+        return None, f"Groq API Error: {details}"
+
+    except KeyError:
+        return None, "GROQ_API_KEY Secrets mein check karein."
+
+    except Exception as error:
+        return None, f"Something went wrong: {error}"
+
+
+# ---------------- MAIN CHATBOT ----------------
 
 def lexora_chatbot():
-    st.sidebar.header("💬 Lexora Assistant")
 
-    if "chat" not in st.session_state:
-        st.session_state.chat = []
+    lexora_chat_styles()
 
-    with st.sidebar.form("chat_form", clear_on_submit=True):
-        question = st.text_input("Apna sawal likhein")
-        send = st.form_submit_button("Send")
+    if "lexora_messages" not in st.session_state:
+        st.session_state.lexora_messages = []
 
-    if send and question:
-        st.session_state.chat.append({"role": "user", "content": question})
-        system = {
-            "role": "system",
-            "content": "You are Lexora AI's helper for Pakistani legal documents. "
-                       "Reply simply in the user's language. Never invent laws, "
-                       "sections or case citations. Advise consulting a lawyer."
+    # Header
+    st.markdown(
+        '<div class="lexora-heading">⚖️ Lexora AI Assistant</div>',
+        unsafe_allow_html=True
+    )
+
+    st.markdown(
+        '<div class="lexora-subtitle">'
+        'Your Intelligent Pakistani Legal Document Assistant'
+        '</div>',
+        unsafe_allow_html=True
+    )
+
+    # Controls
+    col1, col2 = st.columns([3, 1])
+
+    with col1:
+        st.caption("Ask your legal questions in Urdu or English.")
+
+    with col2:
+        if st.button("🗑️ Clear Chat", use_container_width=True):
+            st.session_state.lexora_messages = []
+            st.rerun()
+
+    # Welcome message
+    if not st.session_state.lexora_messages:
+        st.info(
+            "Welcome to Lexora! 👋\n\n"
+            "Ask me about legal notices, rent agreements, "
+            "contracts and other Pakistani legal documents."
+        )
+
+    # Conversation history
+    for message in st.session_state.lexora_messages:
+
+        with st.chat_message(message["role"]):
+
+            if message["role"] == "user":
+                st.markdown(message["content"])
+            else:
+                st.markdown(message["content"])
+
+    # User input
+    question = st.chat_input(
+        "Type your legal question here..."
+    )
+
+    if question and question.strip():
+
+        question = question.strip()
+
+        # Display user question
+        st.session_state.lexora_messages.append({
+            "role": "user",
+            "content": question
+        })
+
+        with st.chat_message("user"):
+            st.markdown(question)
+
+        # Keep recent conversation for context
+        history = st.session_state.lexora_messages[-11:]
+
+        messages = [
+            {
+                "role": "system",
+                "content": SYSTEM_PROMPT
+            }
+        ] + history
+
+        # Generate response
+        with st.chat_message("assistant"):
+
+            with st.spinner("Lexora is thinking..."):
+
+                answer, error = get_lexora_response(messages)
+
+            if error:
+                st.error(error)
+
+                # Remove unanswered question so retry is clean
+                st.session_state.lexora_messages.pop()
+
+            else:
+                st.markdown(answer)
+
+                st.session_state.lexora_messages.append({
+                    "role": "assistant",
+                    "content": answer
+                })
+
+
+import streamlit as st
+import requests
+import html
+
+# ==========================================
+# LEXORA AI - PROFESSIONAL CHATBOT
+# ==========================================
+
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODEL = "openai/gpt-oss-120b"
+
+SYSTEM_PROMPT = """
+You are Lexora AI, a helpful Pakistani legal document assistant.
+
+Your responsibilities:
+- Explain Pakistani legal documents in simple language.
+- Answer in Urdu, Roman Urdu or English.
+- Help users understand legal notices, agreements and contracts.
+- Give clear, organized and useful answers.
+- Never invent laws, legal sections or case citations.
+- If information is uncertain, clearly say so.
+- Never claim to be a licensed lawyer.
+- Recommend consulting a qualified Pakistani lawyer
+  for important legal decisions.
+"""
+
+# ==========================================
+# PROFESSIONAL CSS DESIGN
+# ==========================================
+
+def lexora_styles():
+
+    st.markdown("""
+    <style>
+
+    .lexora-header {
+        background: linear-gradient(135deg, #101B32, #243B60);
+        padding: 25px 15px;
+        border-radius: 18px;
+        text-align: center;
+        margin-bottom: 20px;
+        border-bottom: 4px solid #D4AF37;
+    }
+
+    .lexora-title {
+        color: #D4AF37;
+        font-size: clamp(24px, 5vw, 34px);
+        font-weight: 800;
+        margin: 0;
+    }
+
+    .lexora-description {
+        color: white;
+        font-size: 14px;
+        margin-top: 8px;
+    }
+
+    .lexora-info {
+        background: #EDF2F8;
+        color: #14213D;
+        padding: 15px;
+        border-radius: 12px;
+        margin-bottom: 15px;
+        line-height: 1.6;
+    }
+
+    .stChatMessage {
+        border-radius: 14px;
+        padding: 10px;
+    }
+
+    [data-testid="stChatInput"] {
+        border: 2px solid #D4AF37;
+        border-radius: 14px;
+    }
+
+    [data-testid="stChatInput"] textarea {
+        font-size: 16px !important;
+    }
+
+    .stButton button {
+        border-radius: 10px;
+        font-weight: 600;
+        min-height: 42px;
+    }
+
+    @media (max-width: 768px) {
+
+        .lexora-header {
+            padding: 18px 10px;
         }
-        try:
-            response = requests.post(
-                "https://api.groq.com/openai/v1/chat/completions",
-                headers={"Authorization": f"Bearer {st.secrets['GROQ_API_KEY']}"},
-                json={
-                    "model": "openai/gpt-oss-120b",
-                    "messages": [system] + st.session_state.chat[-6:],
-                },
-                timeout=60,
-            )
-            response.raise_for_status()
-            answer = response.json()["choices"][0]["message"]["content"]
-            st.session_state.chat.append({"role": "assistant", "content": answer})
-        except Exception as e:
-            st.sidebar.error(f"Error: {e}")
 
-    for message in st.session_state.chat:
-        name = "Aap" if message["role"] == "user" else "Lexora"
-        st.sidebar.markdown(f"**{name}:** {message['content']}")
+        .lexora-description {
+            font-size: 13px;
+        }
+
+        .stChatMessage {
+            padding: 8px;
+        }
+
+        [data-testid="stChatInput"] textarea {
+            font-size: 16px !important;
+        }
+
+    }
+
+    </style>
+    """, unsafe_allow_html=True)
+
+
+# ==========================================
+# GROQ API CONNECTION
+# ==========================================
+
+def get_lexora_answer(messages):
+
+    try:
+
+        api_key = st.secrets["GROQ_API_KEY"]
+
+        response = requests.post(
+            GROQ_API_URL,
+
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            },
+
+            json={
+                "model": GROQ_MODEL,
+                "messages": messages,
+                "temperature": 0.5,
+                "max_tokens": 1500
+            },
+
+            timeout=90
+        )
+
+        response.raise_for_status()
+
+        result = response.json()
+
+        answer = result["choices"][0]["message"]["content"]
+
+        if not answer or not answer.strip():
+            return None, "AI response empty hai. Dobara try karein."
+
+        return answer.strip(), None
+
+    except KeyError:
+        return None, "GROQ_API_KEY Secrets mein available nahi hai."
+
+    except requests.exceptions.Timeout:
+        return None, "Request timeout. Internet check karke dobara try karein."
+
+    except requests.exceptions.HTTPError:
+
+        try:
+            error_message = response.json()["error"]["message"]
+        except Exception:
+            error_message = response.text[:500]
+
+        return None, f"Groq API Error: {error_message}"
+
+    except requests.exceptions.RequestException as error:
+        return None, f"Connection error: {error}"
+
+    except Exception as error:
+        return None, f"Unexpected error: {error}"
+
+
+import streamlit as st
+import requests
+import html
+
+# ==========================================
+# LEXORA AI - PROFESSIONAL CHATBOT
+# ==========================================
+
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODEL = "openai/gpt-oss-120b"
+
+SYSTEM_PROMPT = """
+You are Lexora AI, a helpful Pakistani legal document assistant.
+
+Your responsibilities:
+- Explain Pakistani legal documents in simple language.
+- Answer in Urdu, Roman Urdu or English.
+- Help users understand legal notices, agreements and contracts.
+- Give clear, organized and useful answers.
+- Never invent laws, legal sections or case citations.
+- If information is uncertain, clearly say so.
+- Never claim to be a licensed lawyer.
+- Recommend consulting a qualified Pakistani lawyer
+  for important legal decisions.
+"""
+
+# ==========================================
+# PROFESSIONAL CSS DESIGN
+# ==========================================
+
+def lexora_styles():
+
+    st.markdown("""
+    <style>
+
+    .lexora-header {
+        background: linear-gradient(135deg, #101B32, #243B60);
+        padding: 25px 15px;
+        border-radius: 18px;
+        text-align: center;
+        margin-bottom: 20px;
+        border-bottom: 4px solid #D4AF37;
+    }
+
+    .lexora-title {
+        color: #D4AF37;
+        font-size: clamp(24px, 5vw, 34px);
+        font-weight: 800;
+        margin: 0;
+    }
+
+    .lexora-description {
+        color: white;
+        font-size: 14px;
+        margin-top: 8px;
+    }
+
+    .lexora-info {
+        background: #EDF2F8;
+        color: #14213D;
+        padding: 15px;
+        border-radius: 12px;
+        margin-bottom: 15px;
+        line-height: 1.6;
+    }
+
+    .stChatMessage {
+        border-radius: 14px;
+        padding: 10px;
+    }
+
+    [data-testid="stChatInput"] {
+        border: 2px solid #D4AF37;
+        border-radius: 14px;
+    }
+
+    [data-testid="stChatInput"] textarea {
+        font-size: 16px !important;
+    }
+
+    .stButton button {
+        border-radius: 10px;
+        font-weight: 600;
+        min-height: 42px;
+    }
+
+    @media (max-width: 768px) {
+
+        .lexora-header {
+            padding: 18px 10px;
+        }
+
+        .lexora-description {
+            font-size: 13px;
+        }
+
+        .stChatMessage {
+            padding: 8px;
+        }
+
+        [data-testid="stChatInput"] textarea {
+            font-size: 16px !important;
+        }
+
+    }
+
+    </style>
+    """, unsafe_allow_html=True)
+
+
+# ==========================================
+# GROQ API CONNECTION
+# ==========================================
+
+def get_lexora_answer(messages):
+
+    try:
+
+        api_key = st.secrets["GROQ_API_KEY"]
+
+        response = requests.post(
+            GROQ_API_URL,
+
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            },
+
+            json={
+                "model": GROQ_MODEL,
+                "messages": messages,
+                "temperature": 0.5,
+                "max_tokens": 1500
+            },
+
+            timeout=90
+        )
+
+        response.raise_for_status()
+
+        result = response.json()
+
+        answer = result["choices"][0]["message"]["content"]
+
+        if not answer or not answer.strip():
+            return None, "AI response empty hai. Dobara try karein."
+
+        return answer.strip(), None
+
+    except KeyError:
+        return None, "GROQ_API_KEY Secrets mein available nahi hai."
+
+    except requests.exceptions.Timeout:
+        return None, "Request timeout. Internet check karke dobara try karein."
+
+    except requests.exceptions.HTTPError:
+
+        try:
+            error_message = response.json()["error"]["message"]
+        except Exception:
+            error_message = response.text[:500]
+
+        return None, f"Groq API Error: {error_message}"
+
+    except requests.exceptions.RequestException as error:
+        return None, f"Connection error: {error}"
+
+    except Exception as error:
+        return None, f"Unexpected error: {error}"
+
+
+# ==========================================
+# CHATBOT MAIN FUNCTION
+# ==========================================
+
+def lexora_chatbot():
+
+    lexora_styles()
+
+    if "lexora_chat" not in st.session_state:
+        st.session_state.lexora_chat = []
+
+    if "lexora_pending" not in st.session_state:
+        st.session_state.lexora_pending = None
+
+    # Header
+    st.markdown("""
+    <div class="lexora-header">
+        <div class="lexora-title">⚖️ Lexora AI Assistant</div>
+        <div class="lexora-description">
+            Your Intelligent Pakistani Legal Document Assistant
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # Information
+    st.markdown("""
+    <div class="lexora-info">
+        👋 Welcome to Lexora AI!
+
+        Ask questions about Pakistani legal documents,
+        agreements, contracts and legal notices.
+
+        You can communicate in Urdu, Roman Urdu or English.
+    </div>
+    """, unsafe_allow_html=True)
+
+    # Toolbar
+    col1, col2 = st.columns([3, 1])
+
+    with col1:
+        st.caption("💬 Your personal legal document assistant")
+
+    with col2:
+        if st.button("🗑️ Clear Chat", use_container_width=True):
+            st.session_state.lexora_chat = []
+            st.session_state.lexora_pending = None
+            st.rerun()
+
+    # Suggested questions
+    if not st.session_state.lexora_chat:
+
+        st.markdown("**Try asking:**")
+
+        suggestions = [
+            "What is a legal notice?",
+            "Rent agreement kya hota hai?",
+            "How to write an application?",
+        ]
+
+        cols = st.columns(3)
+
+        for index, suggestion in enumerate(suggestions):
+
+            with cols[index]:
+
+                if st.button(
+                    suggestion,
+                    key=f"lexora_suggestion_{index}",
+                    use_container_width=True
+                ):
+                    st.session_state.lexora_pending = suggestion
+                    st.rerun()
+
+    # Conversation display
+    for message in st.session_state.lexora_chat:
+
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+    # User input
+    question = st.chat_input(
+        "Type your legal question here..."
+    )
+
+    if question and question.strip():
+        st.session_state.lexora_pending = question.strip()
+        st.rerun()
+
+    # Process question
+    if st.session_state.lexora_pending:
+
+        current_question = st.session_state.lexora_pending
+        st.session_state.lexora_pending = None
+
+        with st.chat_message("user"):
+            st.markdown(current_question)
+
+        history = st.session_state.lexora_chat[-10:]
+
+        messages = [
+            {
+                "role": "system",
+                "content": SYSTEM_PROMPT
+            }
+        ] + history + [
+            {
+                "role": "user",
+                "content": current_question
+            }
+        ]
+
+        with st.chat_message("assistant"):
+
+            with st.spinner("Lexora is thinking..."):
+
+                answer, error = get_lexora_answer(messages)
+
+            if error:
+                st.error(error)
+
+            else:
+
+                st.markdown(answer)
+
+                # Save conversation only after successful response
+                st.session_state.lexora_chat.append({
+                    "role": "user",
+                    "content": current_question
+                })
+
+                st.session_state.lexora_chat.append({
+                    "role": "assistant",
+                    "content": answer
+                })
+
+
+# ==========================================
+# RUN LEXORA CHATBOT
+# ==========================================
 
 lexora_chatbot()
+
+# ==========================================
+# END OF LEXORA AI
+# ==========================================
