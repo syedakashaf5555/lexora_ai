@@ -649,3 +649,47 @@ st.markdown("""
     <p>University Project - 2026</p>
 </div>
 """, unsafe_allow_html=True)
+
+# ===== Lexora AI Chatbot =====
+import requests
+import streamlit as st
+
+def lexora_chatbot():
+    st.sidebar.header("💬 Lexora Assistant")
+
+    if "chat" not in st.session_state:
+        st.session_state.chat = []
+
+    with st.sidebar.form("chat_form", clear_on_submit=True):
+        question = st.text_input("Apna sawal likhein")
+        send = st.form_submit_button("Send")
+
+    if send and question:
+        st.session_state.chat.append({"role": "user", "content": question})
+        system = {
+            "role": "system",
+            "content": "You are Lexora AI's helper for Pakistani legal documents. "
+                       "Reply simply in the user's language. Never invent laws, "
+                       "sections or case citations. Advise consulting a lawyer."
+        }
+        try:
+            response = requests.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {st.secrets['GROQ_API_KEY']}"},
+                json={
+                    "model": "openai/gpt-oss-120b",
+                    "messages": [system] + st.session_state.chat[-6:],
+                },
+                timeout=60,
+            )
+            response.raise_for_status()
+            answer = response.json()["choices"][0]["message"]["content"]
+            st.session_state.chat.append({"role": "assistant", "content": answer})
+        except Exception as e:
+            st.sidebar.error(f"Error: {e}")
+
+    for message in st.session_state.chat:
+        name = "Aap" if message["role"] == "user" else "Lexora"
+        st.sidebar.markdown(f"**{name}:** {message['content']}")
+
+lexora_chatbot()
