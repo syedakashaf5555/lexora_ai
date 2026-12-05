@@ -1412,7 +1412,107 @@ def lexora_chatbot():
 # ==========================================
 
 lexora_chatbot()
+# ===== LEXORA MOBILE TEXT VISIBILITY FIX =====
 
-# ==========================================
-# END OF LEXORA AI
-# ==========================================
+st.markdown("""
+<style>
+
+/* Main website text */
+[data-testid="stAppViewContainer"] {
+    color: #FFFFFF;
+}
+
+/* Input fields */
+.stTextInput input,
+.stNumberInput input,
+.stDateInput input,
+.stTextArea textarea {
+    background-color: #FFFFFF !important;
+    color: #14213D !important;
+    -webkit-text-fill-color: #14213D !important;
+    border: 2px solid #D4AF37 !important;
+    border-radius: 10px !important;
+}
+
+/* Input placeholder */
+input::placeholder,
+textarea::placeholder {
+    color: #555555 !important;
+    -webkit-text-fill-color: #555555 !important;
+    opacity: 1 !important;
+}
+
+/* Labels */
+.stTextInput label,
+.stNumberInput label,
+.stDateInput label,
+.stTextArea label,
+.stSelectbox label,
+.stRadio label,
+.stCheckbox label {
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+}
+
+/* Buttons */
+.stButton button,
+.stFormSubmitButton button {
+    background-color: #D4AF37 !important;
+    color: #101B32 !important;
+    font-weight: bold !important;
+    border: none !important;
+    border-radius: 10px !important;
+    min-height: 45px !important;
+}
+
+/* Alerts and error messages */
+[data-testid="stAlert"] {
+    color: #14213D !important;
+}
+
+[data-testid="stAlert"] p {
+    color: #14213D !important;
+}
+
+/* Chat input */
+[data-testid="stChatInput"] {
+    background-color: #FFFFFF !important;
+    border: 2px solid #D4AF37 !important;
+    border-radius: 14px !important;
+}
+
+[data-testid="stChatInput"] textarea {
+    color: #14213D !important;
+    -webkit-text-fill-color: #14213D !important;
+}
+
+/* Mobile responsive */
+@media screen and (max-width: 768px) {
+
+    [data-testid="stAppViewContainer"] {
+        width: 100% !important;
+    }
+
+    .stTextInput input,
+    .stDateInput input,
+    .stNumberInput input,
+    .stTextArea textarea {
+        font-size: 16px !important;
+        min-height: 48px !important;
+    }
+
+    .stButton button,
+    .stFormSubmitButton button {
+        width: 100% !important;
+        font-size: 16px !important;
+    }
+
+    [data-testid="stMarkdownContainer"] p {
+        overflow-wrap: anywhere !important;
+    }
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+# ===== END MOBILE VISIBILITY FIX =====
