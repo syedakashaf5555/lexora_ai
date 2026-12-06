@@ -704,4 +704,272 @@ LEGAL_TOPICS = [
      "**FIR:** Report information about a cognizable offence to the relevant police station and request a copy.\n\n"
      "**Legal notice:** Clearly state facts, demand and response period. Keep proof of sending and delivery.\n\n"
      "**Civil suit:** Prepare the plaint and file it in the court with jurisdiction.\n\n"
-     "**Affid
+     "**Affidavit:** State facts truthfully and arrange attestation as required.\n\n"
+     "Fees, forms and procedures can differ by province and court.")
+]
+
+def page_legal_info():
+    section_title("📚 Pakistani Law Information")
+    st.caption(LEGAL_SOURCE_NOTE)
+    query = st.text_input(
+        "Search legal topics",
+        placeholder="Example: bail, FIR, khula, Article 10",
+        key="legal_search"
+    ).strip().lower()
+    shown = 0
+    for title, keywords, body in LEGAL_TOPICS:
+        if query and query not in (title + " " + keywords + " " + body).lower():
+            continue
+        shown += 1
+        with st.expander(title, expanded=bool(query)):
+            st.markdown(body)
+    if shown == 0:
+        st.warning("No topic matched your search. Try another word or ask the AI Assistant.")
+    st.info(LEGAL_SOURCE_NOTE)
+
+# =====================================================
+# FAQ
+# =====================================================
+FAQS = [
+    ("What is a legal notice?", "A legal notice is a formal written message informing another person of a claim, demand or intention to take legal action, often giving time to respond."),
+    ("What is an affidavit?", "An affidavit is a written statement of facts made on oath and attested as required by the authority where it will be used."),
+    ("What is a rent agreement?", "A rent agreement records landlord and tenant details, property address, rent, security deposit, duration, payment date, maintenance duties and termination terms."),
+    ("What is an FIR?", "FIR means First Information Report. Section 154 of the Code of Criminal Procedure deals with recording information about a cognizable offence."),
+    ("What is bail?", "Bail is conditional release of an accused person while proceedings continue. The court decides based on the law and facts."),
+    ("How do I write an application?", "Include the date, recipient, subject, respectful greeting, clear request and facts, closing, name and contact details."),
+    ("What is Khula?", "Khula is a legal process through which a wife may seek dissolution of marriage through the family court. Consult a family lawyer about the applicable procedure."),
+    ("Can I use a Lexora AI document directly in court?", "No. Lexora AI creates preliminary drafts only. Have the document reviewed by a qualified Pakistani lawyer before signing or use."),
+    ("Does Lexora AI give legal advice?", "No. It provides general information and preliminary drafts, not professional legal advice."),
+    ("Can I create Urdu documents?", "Yes. Select Urdu on the Documents page. The Urdu PDF font file must be present beside app.py."),
+    ("Which languages can I use with the AI Assistant?", "You can ask questions in English, Urdu or Roman Urdu.")
+]
+
+def page_faq():
+    section_title("❓ Frequently Asked Legal Questions")
+    query = st.text_input(
+        "Search FAQs", placeholder="Example: bail, affidavit, rent",
+        key="faq_search"
+    ).strip().lower()
+    shown = 0
+    for question, answer in FAQS:
+        if query and query not in (question + " " + answer).lower():
+            continue
+        shown += 1
+        with st.expander(question, expanded=bool(query)):
+            st.write(answer)
+    if shown == 0:
+        st.warning("No FAQ matched your search. Try the AI Assistant.")
+
+# =====================================================
+# ABOUT
+# =====================================================
+def page_about():
+    section_title("ℹ️ About Lexora AI")
+    info_card(
+        "Our Purpose",
+        "Lexora AI is a Pakistan-focused legal document drafting application designed "
+        "to help users prepare preliminary document drafts in English and Urdu and "
+        "understand basic legal terms and information."
+    )
+    info_card(
+        "What It Offers",
+        "• Legal document drafts with PDF download<br>"
+        "• AI assistant for English, Urdu and Roman Urdu<br>"
+        "• Simple guides to Pakistani laws<br>"
+        "• Frequently asked questions and search"
+    )
+    info_card(
+        "Important",
+        "AI-generated information is not a substitute for professional legal advice. "
+        "Always consult a qualified Pakistani lawyer for important legal decisions."
+    )
+
+# =====================================================
+# AI ASSISTANT - GROQ API
+# =====================================================
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODEL = "openai/gpt-oss-120b"
+
+SYSTEM_PROMPT = """
+You are Lexora AI, a helpful assistant for Pakistani legal documents and basic legal information.
+
+LANGUAGE:
+- Reply in the same language the user writes in: English, Urdu or Roman Urdu.
+- Use simple words and explain legal terms clearly.
+
+PAKISTANI LEGAL TERMS:
+FIR, bail, challan, nikah nama, talaq, khula, haq mehr, iqrarnama, mukhtar nama,
+vakalatnama, hiba nama, registry, intiqal, fard, stay order, plaint, written statement,
+decree, appeal, revision, oath commissioner, stamp paper, legal notice and affidavit.
+
+ANSWER FORMAT:
+- Short answer
+- Key points
+- What you can do next
+- Please verify
+
+STRICT RULES:
+1. Never invent laws, sections, articles, citations or judgments.
+2. Mention a legal provision only when highly certain. Otherwise say it must be verified.
+3. If you do not know, say so clearly.
+4. You are not a lawyer and cannot give a final legal opinion or promise an outcome.
+5. For serious matters such as arrest, criminal cases, property disputes, custody or large sums,
+   advise consulting a qualified Pakistani lawyer.
+6. Keep answers relevant to Pakistan unless the user asks otherwise.
+"""
+
+def get_lexora_answer(messages):
+    response = None
+    try:
+        api_key = st.secrets["GROQ_API_KEY"]
+        response = requests.post(
+            GROQ_API_URL,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            },
+            json={
+                "model": GROQ_MODEL,
+                "messages": messages,
+                "temperature": 0.3,
+                "max_tokens": 1500
+            },
+            timeout=90
+        )
+        response.raise_for_status()
+        answer = response.json()["choices"][0]["message"]["content"]
+        if not answer or not answer.strip():
+            return None, "AI response was empty. Please try again."
+        return answer.strip(), None
+    except KeyError:
+        return None, "GROQ_API_KEY is missing from Streamlit Secrets."
+    except requests.exceptions.Timeout:
+        return None, "Request timed out. Please check your connection and try again."
+    except requests.exceptions.HTTPError:
+        try:
+            error_message = response.json()["error"]["message"]
+        except Exception:
+            error_message = response.text[:500] if response is not None else "Unknown API error"
+        return None, f"Groq API Error: {error_message}"
+    except requests.exceptions.RequestException as error:
+        return None, f"Connection error: {error}"
+    except Exception as error:
+        return None, f"Unexpected error: {error}"
+
+def chat_as_text(chat):
+    lines = []
+    for message in chat:
+        who = "You" if message["role"] == "user" else "Lexora AI"
+        lines.append(f"{who}:\n{message['content']}\n")
+    lines.append("Disclaimer: AI-generated information is not a substitute for professional legal advice.")
+    return "\n".join(lines)
+
+def start_new_chat():
+    current = st.session_state.get("lexora_chat", [])
+    if current:
+        title = current[0]["content"].strip().replace("\n", " ")[:40]
+        st.session_state.setdefault("lexora_archive", []).append({
+            "title": title or "Chat",
+            "messages": list(current)
+        })
+    st.session_state.lexora_chat = []
+    st.session_state.lexora_pending = None
+
+def load_old_chat(index):
+    archive = st.session_state.get("lexora_archive", [])
+    if 0 <= index < len(archive):
+        st.session_state.lexora_chat = list(archive[index]["messages"])
+        st.session_state.lexora_pending = None
+
+def page_chat():
+    if "lexora_chat" not in st.session_state:
+        st.session_state.lexora_chat = []
+    if "lexora_pending" not in st.session_state:
+        st.session_state.lexora_pending = None
+
+    html("""
+    <div class="chat-header">
+        <div class="chat-title">⚖️ Lexora AI Assistant</div>
+        <div class="chat-sub">Your Intelligent Pakistani Legal Document Assistant</div>
+    </div>
+    """)
+
+    if not st.session_state.lexora_chat:
+        html("""
+        <div class="chat-info">
+            <div class="chat-info-title">👋 Welcome to Lexora AI!</div>
+            <div class="chat-info-text">Ask questions about Pakistani legal documents, agreements, contracts and legal notices.</div>
+            <div class="chat-info-text">You can communicate in Urdu, Roman Urdu or English.</div>
+        </div>
+        """)
+
+    col1, col2 = st.columns(2)
+    with col1:
+        st.button("➕ New Chat", key="chat_new", on_click=start_new_chat)
+    with col2:
+        if st.button("🗑️ Clear Chat", key="chat_clear"):
+            st.session_state.lexora_chat = []
+            st.session_state.lexora_pending = None
+            st.rerun()
+
+    if st.session_state.lexora_chat:
+        st.download_button(
+            "⬇️ Download This Chat",
+            data=chat_as_text(st.session_state.lexora_chat),
+            file_name="LexoraAI_Chat.txt",
+            mime="text/plain"
+        )
+
+    # Show earlier messages
+    for message in st.session_state.lexora_chat:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+    # Process a submitted message once
+    if st.session_state.lexora_pending:
+        prompt = st.session_state.lexora_pending
+        st.session_state.lexora_pending = None
+        st.session_state.lexora_chat.append({"role": "user", "content": prompt})
+
+        with st.chat_message("user"):
+            st.markdown(prompt)
+
+        with st.chat_message("assistant"):
+            with st.spinner("Lexora AI is thinking..."):
+                messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+                messages += st.session_state.lexora_chat
+                answer, error = get_lexora_answer(messages)
+                if error:
+                    st.error(error)
+                else:
+                    st.markdown(answer)
+                    st.session_state.lexora_chat.append(
+                        {"role": "assistant", "content": answer}
+                    )
+
+    prompt = st.chat_input("Apna sawal likhein... / Type your question...")
+    if prompt:
+        st.session_state.lexora_pending = prompt
+        st.rerun()
+
+# =====================================================
+# MAIN ROUTER
+# =====================================================
+render_nav()
+st.divider()
+
+current_page = st.session_state.nav_page
+if current_page == "🏠 Home":
+    page_home()
+elif current_page == "📄 Documents":
+    page_documents()
+elif current_page == "🤖 AI Assistant":
+    page_chat()
+elif current_page == "📚 Legal Info":
+    page_legal_info()
+elif current_page == "❓ FAQ":
+    page_faq()
+elif current_page == "ℹ️ About":
+    page_about()
+
+page_footer()
