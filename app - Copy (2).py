@@ -29,15 +29,12 @@ if "nav_page" not in st.session_state:
 
 
 # =========================================================
-# STYLING  (DARK THEME + WHITE TEXT)
+# STYLING  (LIGHT THEME + NAVY TEXT + GOLD ACCENTS)
 # =========================================================
 STYLE = """
 <style>
 :root {
-  --bg:#0E1624; --surface:#162235; --surface2:#1B2A40;
-  --line:#2D3F5A; --gold:#D4B062;
-  --text:#F2F6FB; --muted:#B8C5D6;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 /* ---------- Base ---------- */
@@ -45,8 +42,8 @@ html, body, .stApp,
 [data-testid="stAppViewContainer"],
 [data-testid="stMain"],
 [data-testid="stMainBlockContainer"] {
-  background:#0E1624 !important;
-  color:#F2F6FB !important;
+  background:#F4F6FB !important;
+  color:#14213D !important;
 }
 
 /* Hide Streamlit top bar (Fork / GitHub / menu) so nothing overlaps */
@@ -63,14 +60,12 @@ footer {visibility:hidden;}
   padding-bottom:4rem;
 }
 
-/* FIX: font sirf text elements par. "span" par NAHI, warna Streamlit ke
-   Material icons (expander arrow) toot jate hain aur "_arrow_right" text dikhta hai. */
+/* Font only on text elements (NOT on span, so Streamlit icons keep their icon font) */
 .stApp, .stApp p, .stApp li, .stApp label, .stApp h1,
 .stApp h2, .stApp h3, .stApp h4 {
   font-family:Inter,"Segoe UI",Arial,sans-serif;
 }
 
-/* FIX: icons ko hamesha unka apna icon font do */
 [data-testid="stIconMaterial"],
 span[data-testid="stIconMaterial"],
 .material-symbols-rounded,
@@ -86,25 +81,27 @@ span[data-testid="stIconMaterial"],
   font-feature-settings:"liga" !important;
 }
 
+/* ---------- Normal text: always dark navy ---------- */
 .stApp p, .stApp li, .stApp label, .stApp span,
 [data-testid="stMarkdownContainer"],
 [data-testid="stMarkdownContainer"] p,
 [data-testid="stMarkdownContainer"] li {
-  color:#F2F6FB;
+  color:#14213D;
 }
-h1,h2,h3,h4,h5,h6 {color:#FFFFFF !important; letter-spacing:-.02em;}
+h1,h2,h3,h4,h5,h6 {color:#14213D !important; letter-spacing:-.02em;}
+.stApp a {color:#1D4ED8 !important;}
 [data-testid="stWidgetLabel"],[data-testid="stWidgetLabel"] *,
-.stApp label {color:#FFFFFF !important; font-weight:650 !important;}
+.stApp label {color:#14213D !important; font-weight:700 !important;}
 [data-testid="stCaptionContainer"],
-[data-testid="stCaptionContainer"] * {color:#B8C5D6 !important;}
-hr {border-color:#2D3F5A !important;}
+[data-testid="stCaptionContainer"] * {color:#475569 !important;}
+hr {border-color:#CBD5E1 !important;}
 
-/* ---------- Hero ---------- */
+/* ---------- Hero (navy banner, white text) ---------- */
 .hero {
- background:linear-gradient(120deg,#13233B 0%,#1D3858 70%,#274B70 100%);
- border:1px solid #D4B062; border-radius:22px;
+ background:linear-gradient(120deg,#14213D 0%,#1D3566 70%,#24407A 100%);
+ border:2px solid #D4AF37; border-radius:22px;
  padding:45px 24px; text-align:center;
- box-shadow:0 16px 38px rgba(0,0,0,.35); margin:8px 0 26px;
+ box-shadow:0 14px 34px rgba(20,33,61,.28); margin:8px 0 26px;
 }
 .hero-kicker {color:#E8D3A0 !important;font-size:12px;font-weight:800;
  letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px;}
@@ -112,146 +109,160 @@ hr {border-color:#2D3F5A !important;}
  font-weight:850;letter-spacing:-.04em;line-height:1.1;margin:0;}
 .hero-sub {color:#F3E8CE !important;font-size:clamp(16px,2vw,21px);
  font-weight:650;margin-top:13px;}
-.hero-copy {color:#DDE6F0 !important;font-size:15px;max-width:740px;
+.hero-copy {color:#E3EAF3 !important;font-size:15px;max-width:740px;
  margin:12px auto 0;line-height:1.75;}
 .eyebrow {font-size:11px;font-weight:800;letter-spacing:.13em;
- text-transform:uppercase;color:#D4B062;margin:26px 0 5px;}
-.section-heading {font-size:24px;font-weight:800;color:#FFFFFF;
- margin:4px 0 15px;padding-bottom:10px;border-bottom:1px solid #2D3F5A;}
+ text-transform:uppercase;color:#8A6A12 !important;margin:26px 0 5px;}
+.section-heading {font-size:24px;font-weight:800;color:#14213D !important;
+ margin:4px 0 15px;padding-bottom:10px;border-bottom:3px solid #D4AF37;}
 
-/* ---------- Cards ---------- */
+/* ---------- Cards (white, gold accent) ---------- */
 .feature-card,.info-card {
- background:#162235 !important;border:1px solid #2D3F5A;border-radius:16px;
- padding:20px;box-shadow:0 6px 20px rgba(0,0,0,.25);height:100%;
- min-height:185px;
+ background:#FFFFFF !important;border:1px solid #D9E0EC;border-top:4px solid #D4AF37;
+ border-radius:16px;padding:20px;box-shadow:0 6px 18px rgba(20,33,61,.10);
+ height:100%;min-height:185px;
 }
-.info-card {min-height:0;border-left:4px solid #D4B062;margin:12px 0;}
+.info-card {min-height:0;border-top:1px solid #D9E0EC;border-left:6px solid #D4AF37;margin:12px 0;}
 .feature-icon {min-width:46px;width:fit-content;padding:0 12px;height:46px;border-radius:13px;
- background:#2A2415;border:1px solid #5A4A24;display:flex;align-items:center;
- justify-content:center;font-size:23px;margin-bottom:12px;color:#E8D3A0;font-weight:700;}
-.feature-title {font-size:18px;font-weight:800;color:#FFFFFF !important;margin-bottom:7px;}
-.feature-copy {font-size:14px;color:#C9D5E3 !important;line-height:1.65;}
-.small-note {background:#2A2415;border:1px solid #5A4A24;border-radius:12px;
- padding:13px 16px;color:#F3E8CE !important;font-size:13px;line-height:1.65;margin-top:16px;}
-.small-note b {color:#FFFFFF !important;}
+ background:#FFF6DD;border:1px solid #E6D09A;display:flex;align-items:center;
+ justify-content:center;font-size:23px;margin-bottom:12px;color:#7A5B0A !important;font-weight:700;}
+.feature-title {font-size:18px;font-weight:800;color:#14213D !important;margin-bottom:7px;}
+.feature-copy {font-size:14px;color:#475569 !important;line-height:1.65;}
+.small-note {background:#FFF8E1;border:1px solid #E6D09A;border-radius:12px;
+ padding:13px 16px;color:#5B4A1A !important;font-size:13px;line-height:1.65;margin-top:16px;}
+.small-note b {color:#14213D !important;}
 
 /* ---------- Disclaimer ---------- */
 .disclaimer {
- background:#2A2415;border:1px solid #5A4A24;border-left:4px solid #D4B062;
- border-radius:12px;padding:16px 18px;color:#F3E8CE !important;
+ background:#FFF8E1;border:1px solid #E6D09A;border-left:5px solid #D4AF37;
+ border-radius:12px;padding:16px 18px;color:#5B4A1A !important;
  font-size:14px;line-height:1.7;margin:8px 0 18px;
 }
-.disclaimer b {color:#FFFFFF !important;}
+.disclaimer b {color:#14213D !important;}
 
-/* ---------- Navigation radio (no dots) ---------- */
-div[role="radiogroup"] {gap:7px !important;flex-wrap:wrap !important;}
+/* ---------- Pill navigation (also used for document / language choice) ---------- */
+div[role="radiogroup"] {gap:8px !important;flex-wrap:wrap !important;}
 div[role="radiogroup"] label {
- background:#162235 !important;border:1px solid #2D3F5A !important;
- border-radius:10px !important;padding:8px 14px !important;margin:0 !important;
- cursor:pointer;
+ background:#FFFFFF !important;border:2px solid #D4AF37 !important;
+ border-radius:999px !important;padding:7px 16px !important;margin:2px !important;
+ cursor:pointer;transition:all .25s ease;
 }
 div[role="radiogroup"] label > div:first-child {display:none !important;}
 div[role="radiogroup"] label p,
-div[role="radiogroup"] label span {color:#FFFFFF !important;font-weight:700 !important;}
+div[role="radiogroup"] label span {color:#14213D !important;font-weight:700 !important;margin:0 !important;}
+div[role="radiogroup"] label:hover {background:#FFF1C2 !important;}
 div[role="radiogroup"] label:has(input:checked) {
- background:#D4B062 !important;border:1px solid #D4B062 !important;
+ background:#14213D !important;border-color:#14213D !important;
 }
 div[role="radiogroup"] label:has(input:checked) p,
-div[role="radiogroup"] label:has(input:checked) span {color:#101A2A !important;}
+div[role="radiogroup"] label:has(input:checked) span {color:#FFFFFF !important;}
 
-/* ---------- Inputs ---------- */
-[data-testid="stTextInput"] input,
-[data-testid="stTextArea"] textarea,
-[data-testid="stNumberInput"] input,
-[data-testid="stDateInput"] input,
-[data-testid="stChatInput"] textarea {
-  background:#1B2A40 !important;
-  color:#FFFFFF !important;
-  -webkit-text-fill-color:#FFFFFF !important;
-  border:1px solid #3A4E6B !important;
-  border-radius:9px !important;
+/* ---------- Inputs: white box, dark text ---------- */
+[data-testid="stTextInput"] div[data-baseweb="input"],
+[data-testid="stTextInput"] div[data-baseweb="base-input"],
+[data-testid="stNumberInput"] div[data-baseweb="input"],
+[data-testid="stNumberInput"] div[data-baseweb="base-input"],
+[data-testid="stDateInput"] div[data-baseweb="input"],
+[data-testid="stDateInput"] div[data-baseweb="base-input"],
+[data-testid="stTextArea"] div[data-baseweb="textarea"],
+[data-testid="stTextArea"] div[data-baseweb="base-input"],
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+  background-color:#FFFFFF !important;
+  border:2px solid #D4AF37 !important;
+  border-radius:10px !important;
+}
+[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within,
+[data-testid="stNumberInput"] div[data-baseweb="input"]:focus-within,
+[data-testid="stDateInput"] div[data-baseweb="input"]:focus-within,
+[data-testid="stTextArea"] div[data-baseweb="textarea"]:focus-within {
+  border-color:#14213D !important;
+}
+[data-testid="stDateInput"] div[data-baseweb] {border-color:#D4AF37 !important;}
+
+.stApp input,
+.stApp textarea {
+  background-color:#FFFFFF !important;
+  color:#14213D !important;
+  -webkit-text-fill-color:#14213D !important;
+  caret-color:#14213D !important;
+  opacity:1 !important;
+  font-weight:600 !important;
+}
+.stApp input::placeholder,
+.stApp textarea::placeholder {
+  color:#64748B !important;
+  -webkit-text-fill-color:#64748B !important;
   opacity:1 !important;
 }
-[data-testid="stTextInput"] input::placeholder,
-[data-testid="stTextArea"] textarea::placeholder,
-[data-testid="stChatInput"] textarea::placeholder {
-  color:#8FA1B8 !important;
-  -webkit-text-fill-color:#8FA1B8 !important;
+[data-testid="stDateInput"] *,
+[data-testid="stDateInput"] input {
+  color:#14213D !important;
+  -webkit-text-fill-color:#14213D !important;
   opacity:1 !important;
+  font-weight:600 !important;
 }
-[data-testid="stTextInput"] > div > div,
-[data-testid="stNumberInput"] > div > div,
-[data-testid="stDateInput"] > div > div {
-  background:#1B2A40 !important;
+[data-testid="stSelectbox"] div[data-baseweb="select"] *,
+[data-testid="stSelectbox"] input {
+  color:#14213D !important;
+  -webkit-text-fill-color:#14213D !important;
+  opacity:1 !important;
+  font-weight:600 !important;
 }
-[data-testid="stNumberInput"] button {
-  background:#243650 !important;color:#FFFFFF !important;border-color:#3A4E6B !important;
-}
-[data-testid="stNumberInput"] button * {color:#FFFFFF !important;fill:#FFFFFF !important;}
-[data-testid="stChatInput"] {background:#1B2A40 !important;border-radius:12px !important;}
-[data-testid="stChatInput"] button svg {fill:#FFFFFF !important;}
-[data-testid="stBottom"],
-[data-testid="stBottom"] > div,
-[data-testid="stBottomBlockContainer"] {background:#0E1624 !important;}
+[data-testid="stSelectbox"] svg,
+[data-testid="stDateInput"] svg {fill:#14213D !important;color:#14213D !important;}
+[data-testid="stNumberInput"] button {background-color:#EEF2F7 !important;color:#14213D !important;}
+[data-testid="stNumberInput"] button svg {fill:#14213D !important;color:#14213D !important;}
 
-[data-testid="stSelectbox"] div[data-baseweb="select"] > div,
-[data-testid="stMultiSelect"] div[data-baseweb="select"] > div {
-  background:#1B2A40 !important;
-  border:1px solid #3A4E6B !important;
+/* Drop-down lists */
+div[data-baseweb="menu"],
+ul[role="listbox"] {background-color:#FFFFFF !important;}
+ul[role="listbox"] *,
+div[data-baseweb="menu"] *,
+li[role="option"],
+li[role="option"] * {
+  color:#14213D !important;
+  -webkit-text-fill-color:#14213D !important;
 }
-[data-testid="stSelectbox"] *,
-[data-testid="stMultiSelect"] * {
-  color:#FFFFFF !important;
-  -webkit-text-fill-color:#FFFFFF !important;
-}
-div[data-baseweb="popover"],div[data-baseweb="menu"],
-div[data-baseweb="popover"] *,div[data-baseweb="menu"] *,
-li[role="option"],li[role="option"] * {
-  background:#1B2A40 !important;
-  color:#FFFFFF !important;
-  -webkit-text-fill-color:#FFFFFF !important;
-}
-li[role="option"]:hover,li[role="option"]:hover * {background:#2D3F5A !important;}
+li[role="option"]:hover,
+li[role="option"][aria-selected="true"] {background-color:#FFF1C2 !important;}
 
 /* ---------- Buttons ---------- */
 .stButton button,.stDownloadButton button {
-  background:#162235 !important;
-  border:1px solid #D4B062 !important;
+  background:#FFFFFF !important;
+  border:2px solid #D4AF37 !important;
   border-radius:10px !important;
   min-height:44px !important;
   font-weight:750 !important;
   width:100% !important;
+  box-shadow:0 3px 8px rgba(20,33,61,.12);
 }
 .stButton button, .stButton button *,
 .stDownloadButton button, .stDownloadButton button * {
-  color:#FFFFFF !important;
+  color:#14213D !important;
   font-weight:750 !important;
 }
-.stButton button:hover {background:#1F3250 !important;}
+.stButton button:hover {background:#FFF1C2 !important;}
 .stButton button[kind="primary"],
 .stButton button[data-testid="stBaseButton-primary"],
 .stDownloadButton button {
-  background:linear-gradient(120deg,#E3C985,#D4B062) !important;
-  border:1px solid #D4B062 !important;
+  background:linear-gradient(120deg,#EBCF7F,#D4AF37) !important;
+  border:2px solid #D4AF37 !important;
 }
-.stButton button[kind="primary"], .stButton button[kind="primary"] *,
-.stButton button[data-testid="stBaseButton-primary"],
-.stButton button[data-testid="stBaseButton-primary"] *,
-.stDownloadButton button, .stDownloadButton button * {
-  color:#101A2A !important;
-}
+.stButton button[kind="primary"]:hover,
+.stButton button[data-testid="stBaseButton-primary"]:hover,
+.stDownloadButton button:hover {background:#E5C25A !important;}
 
-/* ---------- Expanders & chat ---------- */
+/* ---------- Expanders ---------- */
 [data-testid="stExpander"] details {
-  background:#162235 !important;border:1px solid #2D3F5A !important;border-radius:12px !important;
+  background:#FFFFFF !important;border:1px solid #D4AF37 !important;border-radius:12px !important;
 }
 [data-testid="stExpander"] summary,
-[data-testid="stExpander"] summary * {color:#FFFFFF !important;font-weight:750 !important;}
+[data-testid="stExpander"] summary * {color:#14213D !important;font-weight:750 !important;}
 [data-testid="stExpander"] p,
 [data-testid="stExpander"] li,
-[data-testid="stExpander"] span {color:#E3EAF3 !important;}
-/* FIX (final): expander ka broken icon text ("_arrow_right") poori tarah chhupao
-   aur uski jagah apna simple arrow lagao jo kisi icon font par depend nahi karta */
+[data-testid="stExpander"] span {color:#1E293B !important;line-height:1.7;}
+[data-testid="stExpander"] strong {color:#14213D !important;}
+/* Hide the icon-font arrow (can show as "_arrow_right" text) and use a plain arrow */
 [data-testid="stExpander"] summary [data-testid="stIconMaterial"],
 [data-testid="stExpander"] summary > span:first-child:not(:only-child),
 [data-testid="stExpander"] summary svg {
@@ -273,45 +284,86 @@ li[role="option"]:hover,li[role="option"]:hover * {background:#2D3F5A !important
 [data-testid="stExpander"] summary::after {
   content:"▾";
   margin-left:auto;
-  color:#D4B062 !important;
+  color:#8A6A12 !important;
   font-family:Arial,"Segoe UI",sans-serif !important;
   font-size:18px;
   line-height:1;
 }
-[data-testid="stExpander"] details[open] > summary::after {
-  content:"▴";
-}
+[data-testid="stExpander"] details[open] > summary::after {content:"▴";}
+
+/* ---------- Chat ---------- */
 [data-testid="stChatMessage"] {
-  background:#162235 !important;border:1px solid #2D3F5A !important;
-  border-left:4px solid #D4B062 !important;border-radius:12px !important;
+  background:#FFFFFF !important;border:1px solid #CBD5E1 !important;
+  border-left:5px solid #D4AF37 !important;border-radius:14px !important;
 }
 [data-testid="stChatMessage"] p,[data-testid="stChatMessage"] li,
-[data-testid="stChatMessage"] span {color:#F2F6FB !important;line-height:1.7;}
+[data-testid="stChatMessage"] span,
+[data-testid="stChatMessage"] strong,
+[data-testid="stChatMessage"] h1,[data-testid="stChatMessage"] h2,
+[data-testid="stChatMessage"] h3,[data-testid="stChatMessage"] h4 {
+  color:#14213D !important;line-height:1.7;
+}
+[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] {unicode-bidi:plaintext;}
+
+pre,[data-testid="stCode"],[data-testid="stCode"] pre {
+  background-color:#EEF2F7 !important;border:1px solid #CBD5E1 !important;border-radius:10px !important;
+}
+pre code,pre code span,[data-testid="stCode"] code,[data-testid="stCode"] span {
+  background-color:transparent !important;color:#0B1E3F !important;
+}
+code {background-color:#EEF2F7 !important;color:#0B1E3F !important;border-radius:6px;padding:2px 6px;}
+
+[data-testid="stBottom"],
+[data-testid="stBottom"] > div,
+[data-testid="stBottomBlockContainer"] {background-color:#F4F6FB !important;}
+[data-testid="stChatInput"],
+[data-testid="stChatInput"] > div,
+[data-testid="stChatInput"] div[data-baseweb="textarea"],
+[data-testid="stChatInput"] div[data-baseweb="base-input"] {background-color:#FFFFFF !important;}
+[data-testid="stChatInput"] {border:2px solid #D4AF37 !important;border-radius:14px !important;}
+[data-testid="stChatInput"] textarea {
+  color:#14213D !important;-webkit-text-fill-color:#14213D !important;font-size:16px !important;
+}
+[data-testid="stChatInputSubmitButton"],
+[data-testid="stChatInput"] button {background-color:#D4AF37 !important;border-radius:10px !important;}
+[data-testid="stChatInputSubmitButton"] svg,
+[data-testid="stChatInput"] button svg {fill:#14213D !important;color:#14213D !important;}
+
+[data-testid="stSpinner"],[data-testid="stSpinner"] * {color:#14213D !important;}
 
 /* ---------- Alerts ---------- */
 [data-testid="stAlert"],
 [data-testid="stAlertContainer"] {
-  background:#1B2A40 !important;
-  border:1px solid #3A4E6B !important;
+  background-color:#FFF8E1 !important;
+  border:1px solid #D4AF37 !important;
   border-radius:12px !important;
 }
 [data-testid="stAlert"] *,
 [data-testid="stAlertContainer"] * {
   background:transparent !important;
-  color:#F2F6FB !important;
-  -webkit-text-fill-color:#F2F6FB !important;
+  color:#14213D !important;
+  -webkit-text-fill-color:#14213D !important;
 }
 
 /* ---------- Preview & footer ---------- */
-.preview {background:#162235;border:1px solid #2D3F5A;border-radius:12px;padding:22px;
- box-shadow:0 6px 20px rgba(0,0,0,.25);}
-.preview h3 {text-align:center;color:#FFFFFF !important;}
-.preview p {color:#E3EAF3 !important;}
-.preview b {color:#FFFFFF !important;}
-.footer {background:#162235;border:1px solid #D4B062;border-radius:16px;
+.preview {background:#FFFFFF;border:1px solid #D4AF37;border-radius:12px;padding:22px;
+ box-shadow:0 6px 18px rgba(20,33,61,.10);}
+.preview h3 {text-align:center;color:#14213D !important;}
+.preview p {color:#1E293B !important;}
+.preview b {color:#14213D !important;}
+.footer {background:#14213D;border:2px solid #D4AF37;border-radius:16px;
  padding:22px;text-align:center;margin-top:30px;}
-.footer-title {color:#E8D3A0 !important;font-size:21px;font-weight:850;}
-.footer-copy {color:#DDE6F0 !important;font-size:13px;margin-top:5px;}
+.footer-title {color:#F4C76B !important;font-size:21px;font-weight:850;}
+.footer-copy {color:#E3EAF3 !important;font-size:13px;margin-top:5px;}
+
+/* ---------- Soft fade-in ---------- */
+@keyframes lexoraFade {
+  from {opacity:0;transform:translateY(8px);}
+  to   {opacity:1;transform:translateY(0);}
+}
+.hero,.feature-card,.info-card {animation:lexoraFade .5s ease both;}
+.feature-card {transition:transform .25s ease, box-shadow .25s ease;}
+.feature-card:hover {transform:translateY(-4px);box-shadow:0 10px 22px rgba(212,175,55,.35);}
 
 @media(max-width:768px) {
  .block-container {padding-left:1rem;padding-right:1rem;padding-top:1.2rem !important;}
@@ -319,6 +371,7 @@ li[role="option"]:hover,li[role="option"]:hover * {background:#2D3F5A !important
  .hero-title {font-size:34px !important;}
  .section-heading {font-size:21px;}
  .feature-card,.info-card {padding:16px;min-height:0;}
+ .stApp input,.stApp textarea {font-size:16px !important;}
 }
 </style>
 """
@@ -498,88 +551,284 @@ DOC_TITLES_UR = {
 
 
 def build_pdf(details, language, document_type):
-    pdf = FPDF(format="A4")
+
+    URDU_SHAPING = dict(
+        use_shaping_engine=True,
+        direction="rtl",
+        script="arab",
+        language="urd"
+    )
+
+    class LexoraPDF(FPDF):
+
+        shaping_active = False
+
+        def header(self):
+
+            # English header text must not go through the Urdu shaping engine
+            if self.shaping_active:
+                self.set_text_shaping(False)
+
+            self.set_fill_color(14, 22, 36)
+            self.rect(0, 0, 210, 28, "F")
+
+            self.set_font("Helvetica", "B", 17)
+            self.set_text_color(255, 255, 255)
+            self.set_xy(15, 7)
+            self.cell(100, 8, "LEXORA AI")
+
+            self.set_font("Helvetica", "", 8)
+            self.set_text_color(212, 176, 98)
+            self.set_xy(15, 17)
+            self.cell(150, 5, "PAKISTAN LEGAL DOCUMENT PLATFORM")
+
+            self.set_draw_color(212, 176, 98)
+            self.set_line_width(0.8)
+            self.line(15, 28, 195, 28)
+
+            self.set_y(37)
+
+            if self.shaping_active:
+                self.set_text_shaping(**URDU_SHAPING)
+
+        def footer(self):
+
+            if self.shaping_active:
+                self.set_text_shaping(False)
+
+            self.set_y(-17)
+            self.set_draw_color(212, 176, 98)
+            self.set_line_width(0.4)
+            self.line(15, self.get_y(), 195, self.get_y())
+
+            self.set_y(-13)
+            self.set_font("Helvetica", "", 8)
+            self.set_text_color(110, 120, 135)
+            self.cell(130, 6, "LEXORA AI | Preliminary Legal Draft", align="L")
+            self.cell(50, 6, f"Page {self.page_no()}", align="R")
+
+            if self.shaping_active:
+                self.set_text_shaping(**URDU_SHAPING)
+
+    pdf = LexoraPDF(format="A4")
     pdf.set_margins(15, 15, 15)
-    pdf.set_auto_page_break(auto=True, margin=20)
+    pdf.set_auto_page_break(auto=True, margin=23)
     pdf.add_page()
     pdf.set_title(f"Lexora AI - {document_type}")
+    pdf.set_author("Lexora AI")
 
-    if language == "اردو":
+    is_urdu = language == "اردو"
+
+    if is_urdu:
         font_path = Path(__file__).resolve().parent / "NotoNastaliqUrdu-Regular.ttf"
+
         if not font_path.is_file():
             raise FileNotFoundError(
                 "Urdu font file missing. Place NotoNastaliqUrdu-Regular.ttf "
                 "in the same folder as app.py."
             )
+
         pdf.add_font("Noto", fname=str(font_path))
+
         if not hasattr(pdf, "set_text_shaping"):
             raise RuntimeError(
-                "Urdu shaping is unavailable. Install fpdf2 and uharfbuzz (see requirements.txt)."
+                "Urdu shaping is unavailable. Install fpdf2 and uharfbuzz."
             )
+
         try:
-            pdf.set_text_shaping(
-                use_shaping_engine=True, direction="rtl", script="arab", language="urd"
-            )
+            pdf.set_text_shaping(**URDU_SHAPING)
+            pdf.shaping_active = True
         except Exception as exc:
             raise RuntimeError(
                 "Urdu shaping could not start. Check fpdf2, uharfbuzz and the Urdu font."
             ) from exc
 
-        pdf.set_font("Noto", size=19)
-        pdf.multi_cell(180, 18, DOC_TITLES_UR[document_type], align="R",
-                       wrapmode="CHAR", new_x="LMARGIN", new_y="NEXT")
-        pdf.set_draw_color(198, 164, 91)
-        pdf.line(15, pdf.get_y(), 195, pdf.get_y())
-        pdf.ln(7)
-        pdf.set_font("Noto", size=13)
-        for _, ur_label, value in details:
-            text = f"{ur_label}: {value}"
-            pdf.multi_cell(180, 17, text, align="R", wrapmode="CHAR",
-                           new_x="LMARGIN", new_y="NEXT")
-            pdf.ln(2)
-        pdf.ln(5)
+    # Document title
+    titles_en = {
+        "Rent Agreement": "RENT AGREEMENT",
+        "Affidavit": "AFFIDAVIT",
+        "Legal Notice": "LEGAL NOTICE",
+    }
+
+    title = DOC_TITLES_UR[document_type] if is_urdu else titles_en[document_type]
+
+    if is_urdu:
+        pdf.set_font("Noto", size=20)
+        pdf.set_text_color(20, 36, 58)
         pdf.multi_cell(
-            180, 17,
+            180, 19, title,
+            align="R",
+            wrapmode="CHAR",
+            new_x="LMARGIN",
+            new_y="NEXT"
+        )
+    else:
+        pdf.set_font("Helvetica", "B", 19)
+        pdf.set_text_color(20, 36, 58)
+        pdf.multi_cell(
+            180, 12, title,
+            align="C",
+            new_x="LMARGIN",
+            new_y="NEXT"
+        )
+
+    # Date and gold divider (English text, so shaping is paused for Urdu)
+    if is_urdu:
+        pdf.set_text_shaping(False)
+
+    pdf.ln(2)
+    pdf.set_font("Helvetica", "", 9)
+    pdf.set_text_color(110, 120, 135)
+    pdf.cell(
+        180, 6,
+        "Generated on: " + date.today().strftime("%d-%m-%Y"),
+        align="C"
+    )
+
+    if is_urdu:
+        pdf.set_text_shaping(**URDU_SHAPING)
+
+    pdf.ln(9)
+    pdf.set_draw_color(212, 176, 98)
+    pdf.set_line_width(0.8)
+    pdf.line(15, pdf.get_y(), 195, pdf.get_y())
+    pdf.ln(8)
+
+    # Document information fields
+    for en_label, ur_label, value in details:
+        label = ur_label if is_urdu else en_label
+        value = str(value).strip() or "________________"
+
+        if is_urdu:
+            # Urdu field heading
+            pdf.set_fill_color(35, 49, 69)
+            pdf.set_text_color(255, 255, 255)
+            pdf.set_font("Noto", size=12)
+            pdf.multi_cell(
+                180, 15, label,
+                align="R",
+                fill=True,
+                wrapmode="CHAR",
+                new_x="LMARGIN",
+                new_y="NEXT"
+            )
+
+            # Urdu field content
+            pdf.set_fill_color(246, 247, 249)
+            pdf.set_text_color(35, 45, 60)
+            pdf.set_font("Noto", size=12)
+            pdf.multi_cell(
+                180, 17, value,
+                align="R",
+                fill=True,
+                wrapmode="CHAR",
+                new_x="LMARGIN",
+                new_y="NEXT"
+            )
+
+        else:
+            # English field heading
+            pdf.set_fill_color(35, 49, 69)
+            pdf.set_text_color(255, 255, 255)
+            pdf.set_font("Helvetica", "B", 10)
+            pdf.multi_cell(
+                180, 8, latin_text(label),
+                fill=True,
+                new_x="LMARGIN",
+                new_y="NEXT"
+            )
+
+            # English field content
+            pdf.set_fill_color(246, 247, 249)
+            pdf.set_text_color(35, 45, 60)
+            pdf.set_font("Helvetica", "", 11)
+            pdf.multi_cell(
+                180, 8, latin_text(value),
+                fill=True,
+                new_x="LMARGIN",
+                new_y="NEXT"
+            )
+
+        pdf.ln(3)
+
+    # Signature section
+    pdf.ln(5)
+    pdf.set_draw_color(212, 176, 98)
+    pdf.set_line_width(0.5)
+    pdf.line(15, pdf.get_y(), 195, pdf.get_y())
+    pdf.ln(9)
+
+    if is_urdu:
+        pdf.set_font("Noto", size=12)
+        pdf.set_text_color(35, 45, 60)
+        pdf.multi_cell(
+            180, 16,
+            "دستخط اور تصدیق",
+            align="R",
+            wrapmode="CHAR",
+            new_x="LMARGIN",
+            new_y="NEXT"
+        )
+        pdf.ln(8)
+        pdf.set_font("Noto", size=10)
+        pdf.multi_cell(
+            180, 15,
+            "دستخط: ____________________       تاریخ: ____________________",
+            align="R",
+            wrapmode="CHAR",
+            new_x="LMARGIN",
+            new_y="NEXT"
+        )
+    else:
+        pdf.set_font("Helvetica", "B", 11)
+        pdf.set_text_color(20, 36, 58)
+        pdf.cell(180, 7, "SIGNATURE & VERIFICATION")
+        pdf.ln(14)
+
+        pdf.set_font("Helvetica", "", 10)
+        pdf.set_text_color(60, 70, 85)
+        pdf.cell(90, 7, "Signature: ____________________")
+        pdf.cell(90, 7, "Date: ____________________")
+        pdf.ln(12)
+
+    # Legal disclaimer
+    pdf.ln(5)
+    pdf.set_fill_color(250, 246, 235)
+    pdf.set_draw_color(212, 176, 98)
+    pdf.set_text_color(80, 65, 38)
+
+    if is_urdu:
+        pdf.set_font("Noto", size=10)
+        disclaimer = (
             "اہم نوٹ: یہ صرف ابتدائی مسودہ ہے۔ دستخط یا استعمال سے پہلے "
-            "پاکستانی وکیل سے اس کا جائزہ ضرور کروائیں۔",
-            align="R", wrapmode="CHAR", new_x="LMARGIN", new_y="NEXT"
+            "پاکستانی وکیل سے اس کا جائزہ ضرور کروائیں۔"
+        )
+        pdf.multi_cell(
+            180, 15, disclaimer,
+            border=1,
+            fill=True,
+            align="R",
+            wrapmode="CHAR",
+            new_x="LMARGIN",
+            new_y="NEXT"
         )
         filename = f"LexoraAI_Urdu_{document_type.replace(' ', '_')}.pdf"
         label = "اردو PDF ڈاؤن لوڈ کریں"
+
     else:
-        titles = {
-            "Rent Agreement": "RENT AGREEMENT",
-            "Affidavit": "AFFIDAVIT",
-            "Legal Notice": "LEGAL NOTICE",
-        }
-        pdf.set_font("Helvetica", "B", 18)
-        pdf.set_text_color(20, 36, 58)
-        pdf.multi_cell(180, 12, titles[document_type], align="C",
-                       new_x="LMARGIN", new_y="NEXT")
-        pdf.set_font("Helvetica", size=9)
-        pdf.set_text_color(100, 110, 125)
-        pdf.multi_cell(180, 6, "Draft generated on " + date.today().strftime("%d-%m-%Y"),
-                       align="C", new_x="LMARGIN", new_y="NEXT")
-        pdf.set_draw_color(198, 164, 91)
-        pdf.line(15, pdf.get_y() + 1, 195, pdf.get_y() + 1)
-        pdf.ln(7)
-        for en_label, _, value in details:
-            pdf.set_font("Helvetica", "B", 11)
-            pdf.set_text_color(20, 36, 58)
-            pdf.multi_cell(180, 7, latin_text(en_label) + ":",
-                           new_x="LMARGIN", new_y="NEXT")
-            pdf.set_font("Helvetica", size=11)
-            pdf.set_text_color(40, 52, 67)
-            pdf.multi_cell(180, 7, latin_text(value),
-                           new_x="LMARGIN", new_y="NEXT")
-            pdf.ln(2)
-        pdf.ln(5)
-        pdf.set_font("Helvetica", size=9)
+        pdf.set_font("Helvetica", "", 9)
+        disclaimer = (
+            "IMPORTANT: This is a preliminary draft only. It is not a substitute "
+            "for professional legal advice. A qualified Pakistani lawyer should "
+            "review this document before signing or use."
+        )
         pdf.multi_cell(
-            180, 6,
-            "Important: This is a preliminary draft only. A qualified Pakistani "
-            "lawyer should review this document before signing or use.",
-            new_x="LMARGIN", new_y="NEXT"
+            180, 6, disclaimer,
+            border=1,
+            fill=True,
+            align="L",
+            new_x="LMARGIN",
+            new_y="NEXT"
         )
         filename = f"LexoraAI_English_{document_type.replace(' ', '_')}.pdf"
         label = "Download English PDF"
@@ -921,27 +1170,29 @@ MAX_HISTORY = 12
 SYSTEM_PROMPT = """
 You are Lexora AI, a helpful assistant for Pakistani legal documents and basic legal information.
 
-LANGUAGE:
-- Reply in the same language the user writes in: English, Urdu or Roman Urdu.
-- Use simple words and explain legal terms clearly.
+LANGUAGE
+- Reply in the same language the user writes in: English, Urdu (اردو) or Roman Urdu.
+- Use simple words. Explain legal terms in plain language.
 
-SCOPE:
-- Keep answers relevant to Pakistan unless the user asks otherwise.
-- Explain general concepts and document structure.
-- Never claim to be a lawyer or give a final legal opinion.
+PAKISTANI LEGAL TERMS YOU UNDERSTAND
+FIR, bail, challan, nikah nama, talaq, khula, haq mehr, iqrarnama, mukhtar nama (power of attorney),
+vakalatnama, hiba nama, registry, intiqal, fard, stay order, plaint (daawa), written statement,
+decree, appeal, revision, oath commissioner, stamp paper, legal notice, affidavit (halaf nama).
 
-ANSWER:
-- Give a short answer first, then key points and practical next steps.
-- End with a brief reminder that a qualified lawyer should verify case-specific matters.
+ANSWER FORMAT
+Use short headings and bullet points:
+- **Short answer**
+- **Key points**
+- **What you can do next**
+- **Please verify** (one line saying what a lawyer should confirm)
 
-STRICT RULES:
+STRICT RULES
 1. Never invent laws, sections, articles, citations or judgments.
-2. Mention a section/article only when highly certain; otherwise say it needs verification.
+2. Mention a section or article number only if you are highly certain. If you are not sure, describe the law in general words and say it must be verified on pakistancode.gov.pk or with a lawyer.
 3. If you do not know, say so clearly.
-4. Do not promise a legal outcome.
-5. For arrest, criminal cases, property disputes, custody or major financial matters,
-   recommend prompt advice from a qualified Pakistani lawyer.
-6. Encourage verification against current official legal texts, including pakistancode.gov.pk.
+4. You are not a lawyer. Do not give a final legal opinion or promise an outcome.
+5. For serious matters (arrest, criminal cases, property disputes, custody, large money), advise consulting a qualified Pakistani lawyer.
+6. Keep answers relevant to Pakistan unless the user asks otherwise.
 """
 
 EXAMPLE_QUESTIONS = [
