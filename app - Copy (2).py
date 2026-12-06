@@ -29,98 +29,102 @@ if "nav_page" not in st.session_state:
 
 
 # =========================================================
-# STYLING
+# STYLING  (DARK THEME, WHITE TEXT)
 # =========================================================
 STYLE = """
 <style>
 :root {
-  --navy:#183653; --navy2:#294968; --gold:#B58A36;
-  --gold-soft:#FFF6DF; --ink:#1B2D42; --muted:#53657A;
-  --line:#DCE3EC; --surface:#FFFFFF; --canvas:#F7F9FC;
-  color-scheme: light;
+  --bg:#0E1624; --surface:#162235; --surface2:#1B2A40;
+  --line:#2D3F5A; --gold:#D4B062; --gold-soft:#2A2415;
+  --text:#F2F6FB; --muted:#B8C5D6;
+  color-scheme: dark;
 }
+
+/* ---------- Base ---------- */
 html, body, .stApp,
 [data-testid="stAppViewContainer"],
 [data-testid="stMain"],
 [data-testid="stMainBlockContainer"] {
-  background:#F7F9FC !important;
-  color:#1B2D42 !important;
+  background:#0E1624 !important;
+  color:#F2F6FB !important;
 }
-[data-testid="stHeader"] {background:rgba(247,249,252,.95) !important;}
+[data-testid="stHeader"] {background:rgba(14,22,36,.95) !important;}
 footer {visibility:hidden;}
 .block-container {max-width:1220px; padding-top:1rem; padding-bottom:3rem;}
 .stApp, .stApp p, .stApp li, .stApp label, .stApp h1,
 .stApp h2, .stApp h3, .stApp h4, .stApp span {
   font-family:Inter,"Segoe UI",Arial,sans-serif;
 }
-.stApp p, .stApp li, .stApp label,
+.stApp p, .stApp li, .stApp label, .stApp span,
 [data-testid="stMarkdownContainer"],
 [data-testid="stMarkdownContainer"] p,
 [data-testid="stMarkdownContainer"] li {
-  color:#26384D;
+  color:#F2F6FB;
 }
-h1,h2,h3,h4,h5,h6 {color:#183653 !important; letter-spacing:-.02em;}
+h1,h2,h3,h4,h5,h6 {color:#FFFFFF !important; letter-spacing:-.02em;}
 [data-testid="stWidgetLabel"],[data-testid="stWidgetLabel"] *,
-.stApp label {color:#183653 !important; font-weight:650 !important;}
+.stApp label {color:#FFFFFF !important; font-weight:650 !important;}
 [data-testid="stCaptionContainer"],
-[data-testid="stCaptionContainer"] * {color:#34485F !important;}
-hr {border-color:var(--line) !important;}
+[data-testid="stCaptionContainer"] * {color:#B8C5D6 !important;}
+hr {border-color:#2D3F5A !important;}
 
 /* ---------- Hero ---------- */
 .hero {
- background:linear-gradient(120deg,#FFFFFF 0%,#F2F6FB 100%);
- border:1px solid #D8C28E; border-radius:22px;
+ background:linear-gradient(120deg,#13233B 0%,#1D3858 70%,#274B70 100%);
+ border:1px solid #D4B062; border-radius:22px;
  padding:45px 24px; text-align:center;
- box-shadow:0 10px 28px rgba(24,54,83,.08); margin:8px 0 26px;
+ box-shadow:0 16px 38px rgba(0,0,0,.35); margin:8px 0 26px;
 }
-.hero-kicker {color:#8A6825 !important;font-size:12px;font-weight:800;
+.hero-kicker {color:#E8D3A0 !important;font-size:12px;font-weight:800;
  letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px;}
-.hero-title {color:#183653 !important;font-size:clamp(34px,5vw,56px);
+.hero-title {color:#FFFFFF !important;font-size:clamp(34px,5vw,56px);
  font-weight:850;letter-spacing:-.04em;line-height:1.1;margin:0;}
-.hero-sub {color:#294968 !important;font-size:clamp(16px,2vw,21px);
+.hero-sub {color:#F3E8CE !important;font-size:clamp(16px,2vw,21px);
  font-weight:650;margin-top:13px;}
-.hero-copy {color:#40536A !important;font-size:15px;max-width:740px;
+.hero-copy {color:#DDE6F0 !important;font-size:15px;max-width:740px;
  margin:12px auto 0;line-height:1.75;}
 .eyebrow {font-size:11px;font-weight:800;letter-spacing:.13em;
- text-transform:uppercase;color:#9A7A39;margin:26px 0 5px;}
-.section-heading {font-size:24px;font-weight:800;color:#183653;
- margin:4px 0 15px;padding-bottom:10px;border-bottom:1px solid var(--line);}
+ text-transform:uppercase;color:#D4B062;margin:26px 0 5px;}
+.section-heading {font-size:24px;font-weight:800;color:#FFFFFF;
+ margin:4px 0 15px;padding-bottom:10px;border-bottom:1px solid #2D3F5A;}
 
 /* ---------- Cards ---------- */
 .feature-card,.info-card {
- background:#FFFFFF !important;border:1px solid #DCE3EC;border-radius:16px;
- padding:20px;box-shadow:0 5px 18px rgba(20,36,58,.045);height:100%;
+ background:#162235 !important;border:1px solid #2D3F5A;border-radius:16px;
+ padding:20px;box-shadow:0 6px 20px rgba(0,0,0,.25);height:100%;
  min-height:185px;
 }
-.info-card {min-height:0;}
+.info-card {min-height:0;border-left:4px solid #D4B062;margin:12px 0;}
 .feature-icon {min-width:46px;width:fit-content;padding:0 12px;height:46px;border-radius:13px;
- background:var(--gold-soft);display:flex;align-items:center;justify-content:center;
- font-size:23px;margin-bottom:12px;color:#183653;}
-.feature-title {font-size:18px;font-weight:800;color:#183653 !important;margin-bottom:7px;}
-.feature-copy {font-size:14px;color:#53657A !important;line-height:1.65;}
-.info-card {border-left:4px solid var(--gold);margin:12px 0;}
-.small-note {background:#FFF9EA;border:1px solid #E8D9B5;border-radius:12px;
- padding:13px 16px;color:#594B2C !important;font-size:13px;line-height:1.65;margin-top:16px;}
+ background:#2A2415;border:1px solid #5A4A24;display:flex;align-items:center;
+ justify-content:center;font-size:23px;margin-bottom:12px;color:#E8D3A0;font-weight:700;}
+.feature-title {font-size:18px;font-weight:800;color:#FFFFFF !important;margin-bottom:7px;}
+.feature-copy {font-size:14px;color:#C9D5E3 !important;line-height:1.65;}
+.small-note {background:#2A2415;border:1px solid #5A4A24;border-radius:12px;
+ padding:13px 16px;color:#F3E8CE !important;font-size:13px;line-height:1.65;margin-top:16px;}
+.small-note b {color:#FFFFFF !important;}
 
-/* ---------- Disclaimer (replaces dark st.warning) ---------- */
+/* ---------- Disclaimer ---------- */
 .disclaimer {
- background:#FFF9EA;border:1px solid #E8D9B5;border-left:4px solid #B58A36;
- border-radius:12px;padding:16px 18px;color:#594B2C !important;
+ background:#2A2415;border:1px solid #5A4A24;border-left:4px solid #D4B062;
+ border-radius:12px;padding:16px 18px;color:#F3E8CE !important;
  font-size:14px;line-height:1.7;margin:8px 0 18px;
 }
-.disclaimer b {color:#183653 !important;}
+.disclaimer b {color:#FFFFFF !important;}
 
 /* ---------- Navigation radio ---------- */
 div[role="radiogroup"] {gap:7px !important;flex-wrap:wrap !important;}
 div[role="radiogroup"] label {
- background:#FFFFFF !important;border:1px solid #DCE3EC !important;
+ background:#162235 !important;border:1px solid #2D3F5A !important;
  border-radius:10px !important;padding:8px 12px !important;margin:0 !important;
 }
 div[role="radiogroup"] label p,
-div[role="radiogroup"] label span {color:#183653 !important;font-weight:700 !important;}
+div[role="radiogroup"] label span {color:#FFFFFF !important;font-weight:700 !important;}
 div[role="radiogroup"] label:has(input:checked) {
- background:#FFF3D5 !important;border:1px solid #B58A36 !important;
+ background:#D4B062 !important;border:1px solid #D4B062 !important;
 }
+div[role="radiogroup"] label:has(input:checked) p,
+div[role="radiogroup"] label:has(input:checked) span {color:#101A2A !important;}
 
 /* ---------- Inputs ---------- */
 [data-testid="stTextInput"] input,
@@ -128,89 +132,123 @@ div[role="radiogroup"] label:has(input:checked) {
 [data-testid="stNumberInput"] input,
 [data-testid="stDateInput"] input,
 [data-testid="stChatInput"] textarea {
-  background:#FFFFFF !important;
-  color:#1B2D42 !important;
-  -webkit-text-fill-color:#1B2D42 !important;
-  border:1px solid #BFCBDA !important;
+  background:#1B2A40 !important;
+  color:#FFFFFF !important;
+  -webkit-text-fill-color:#FFFFFF !important;
+  border:1px solid #3A4E6B !important;
   border-radius:9px !important;
   opacity:1 !important;
 }
 [data-testid="stTextInput"] input::placeholder,
-[data-testid="stTextArea"] textarea::placeholder {
-  color:#718096 !important;
-  -webkit-text-fill-color:#718096 !important;
+[data-testid="stTextArea"] textarea::placeholder,
+[data-testid="stChatInput"] textarea::placeholder {
+  color:#8FA1B8 !important;
+  -webkit-text-fill-color:#8FA1B8 !important;
   opacity:1 !important;
 }
-[data-testid="stChatInput"] {background:#FFFFFF !important;}
+[data-testid="stTextInput"] > div > div,
+[data-testid="stNumberInput"] > div > div,
+[data-testid="stDateInput"] > div > div {
+  background:#1B2A40 !important;
+}
+[data-testid="stNumberInput"] button {
+  background:#243650 !important;color:#FFFFFF !important;border-color:#3A4E6B !important;
+}
+[data-testid="stNumberInput"] button * {color:#FFFFFF !important;fill:#FFFFFF !important;}
+[data-testid="stChatInput"] {background:#1B2A40 !important;border-radius:12px !important;}
+[data-testid="stChatInput"] button svg {fill:#FFFFFF !important;}
+
 [data-testid="stSelectbox"] div[data-baseweb="select"] > div,
-[data-testid="stMultiSelect"] div[data-baseweb="select"] > div,
+[data-testid="stMultiSelect"] div[data-baseweb="select"] > div {
+  background:#1B2A40 !important;
+  border:1px solid #3A4E6B !important;
+}
+[data-testid="stSelectbox"] *,
+[data-testid="stMultiSelect"] * {
+  color:#FFFFFF !important;
+  -webkit-text-fill-color:#FFFFFF !important;
+}
 div[data-baseweb="popover"],div[data-baseweb="menu"],
 div[data-baseweb="popover"] *,div[data-baseweb="menu"] *,
 li[role="option"],li[role="option"] * {
-  background:#FFFFFF !important;
-  color:#1B2D42 !important;
-  -webkit-text-fill-color:#1B2D42 !important;
+  background:#1B2A40 !important;
+  color:#FFFFFF !important;
+  -webkit-text-fill-color:#FFFFFF !important;
+}
+li[role="option"]:hover,li[role="option"]:hover * {
+  background:#2D3F5A !important;
 }
 
 /* ---------- Buttons ---------- */
 .stButton button,.stDownloadButton button {
-  background:#FFFFFF !important;
-  color:#183653 !important;
-  border:1px solid #B58A36 !important;
+  background:#162235 !important;
+  border:1px solid #D4B062 !important;
   border-radius:10px !important;
   min-height:44px !important;
   font-weight:750 !important;
 }
-.stButton button *, .stDownloadButton button * {
-  color:#183653 !important;
+.stButton button, .stButton button *,
+.stDownloadButton button, .stDownloadButton button * {
+  color:#FFFFFF !important;
   font-weight:750 !important;
 }
+.stButton button:hover {background:#1F3250 !important;}
 .stButton button[kind="primary"],
 .stButton button[data-testid="stBaseButton-primary"],
 .stDownloadButton button {
-  background:#F5E7C2 !important;
-  border:1px solid #B58A36 !important;
+  background:linear-gradient(120deg,#E3C985,#D4B062) !important;
+  border:1px solid #D4B062 !important;
+}
+.stButton button[kind="primary"], .stButton button[kind="primary"] *,
+.stButton button[data-testid="stBaseButton-primary"],
+.stButton button[data-testid="stBaseButton-primary"] *,
+.stDownloadButton button, .stDownloadButton button * {
+  color:#101A2A !important;
 }
 .stDownloadButton button {width:100% !important;}
 
-/* ---------- Expanders, chat ---------- */
+/* ---------- Expanders & chat ---------- */
 [data-testid="stExpander"] details {
-  background:#FFFFFF !important;border:1px solid #DCE3EC !important;border-radius:12px !important;
+  background:#162235 !important;border:1px solid #2D3F5A !important;border-radius:12px !important;
 }
 [data-testid="stExpander"] summary,
-[data-testid="stExpander"] summary * {color:#183653 !important;font-weight:750 !important;}
+[data-testid="stExpander"] summary * {color:#FFFFFF !important;font-weight:750 !important;}
 [data-testid="stExpander"] p,
-[data-testid="stExpander"] li {color:#24364B !important;}
+[data-testid="stExpander"] li,
+[data-testid="stExpander"] span {color:#E3EAF3 !important;}
 [data-testid="stChatMessage"] {
-  background:#FFFFFF !important;border:1px solid #DCE3EC !important;
-  border-left:4px solid #B58A36 !important;border-radius:12px !important;
+  background:#162235 !important;border:1px solid #2D3F5A !important;
+  border-left:4px solid #D4B062 !important;border-radius:12px !important;
 }
-[data-testid="stChatMessage"] p,[data-testid="stChatMessage"] li {
-  color:#1B2D42 !important;line-height:1.7;
+[data-testid="stChatMessage"] p,[data-testid="stChatMessage"] li,
+[data-testid="stChatMessage"] span {
+  color:#F2F6FB !important;line-height:1.7;
 }
 
-/* ---------- Alerts (st.info / success / warning / error) : LIGHT ---------- */
+/* ---------- Alerts ---------- */
 [data-testid="stAlert"],
 [data-testid="stAlertContainer"] {
-  background:#FFF9EA !important;
-  border:1px solid #E8D9B5 !important;
+  background:#1B2A40 !important;
+  border:1px solid #3A4E6B !important;
   border-radius:12px !important;
 }
 [data-testid="stAlert"] *,
 [data-testid="stAlertContainer"] * {
   background:transparent !important;
-  color:#34485F !important;
-  -webkit-text-fill-color:#34485F !important;
+  color:#F2F6FB !important;
+  -webkit-text-fill-color:#F2F6FB !important;
 }
 
-/* ---------- Preview / Footer ---------- */
-.preview {background:#FFFFFF;border:1px solid #D9DEE7;border-radius:12px;padding:22px;
- box-shadow:0 5px 18px rgba(20,36,58,.05);}
-.preview h3 {text-align:center;color:#183653 !important;}
-.footer {background:#FFFFFF;border:1px solid #D8C28E;border-radius:16px;
+/* ---------- Preview & footer ---------- */
+.preview {background:#162235;border:1px solid #2D3F5A;border-radius:12px;padding:22px;
+ box-shadow:0 6px 20px rgba(0,0,0,.25);}
+.preview h3 {text-align:center;color:#FFFFFF !important;}
+.preview p {color:#E3EAF3 !important;}
+.preview b {color:#FFFFFF !important;}
+.footer {background:#162235;border:1px solid #D4B062;border-radius:16px;
  padding:22px;text-align:center;margin-top:30px;}
-.footer-title {color:#183653 !important;font-size:21px;font-weight:850;}
-.footer-copy {color:#53657A !important;font-size:13px;margin-top:5px;}
+.footer-title {color:#E8D3A0 !important;font-size:21px;font-weight:850;}
+.footer-copy {color:#DDE6F0 !important;font-size:13px;margin-top:5px;}
 
 @media(max-width:768px) {
  .block-container {padding-left:1rem;padding-right:1rem;padding-top:.6rem;}
@@ -459,21 +497,21 @@ def show_preview(document_type, language, details):
     if language == "اردو":
         title = DOC_TITLES_UR[document_type]
         rows = "".join(
-            f'<p dir="rtl" style="text-align:right;line-height:2;color:#24364B">'
+            f'<p dir="rtl" style="text-align:right;line-height:2">'
             f'<b>{escape(label)}:</b> {escape(str(value))}</p>'
             for _, label, value in details
         )
     else:
         title = document_type.upper()
         rows = "".join(
-            f'<p style="line-height:1.75;color:#24364B"><b>{escape(label)}:</b> '
+            f'<p style="line-height:1.75"><b>{escape(label)}:</b> '
             f'{escape(str(value))}</p>'
             for label, _, value in details
         )
     html(
         '<div class="preview">'
         f'<h3>{escape(title)}</h3><hr>{rows}'
-        '<p style="font-size:12px;color:#667085;border-top:1px solid #E4E8EF;padding-top:12px">'
+        '<p style="font-size:12px;color:#B8C5D6 !important;border-top:1px solid #2D3F5A;padding-top:12px">'
         'Preliminary draft — have it reviewed by a qualified Pakistani lawyer.</p></div>'
     )
 
