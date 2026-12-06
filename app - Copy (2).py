@@ -498,261 +498,32 @@ DOC_TITLES_UR = {
 
 
 def build_pdf(details, language, document_type):
-    class LexoraPDF(FPDF):
-        def header(self):
-            self.set_fill_color(14, 22, 36)
-            self.rect(0, 0, 210, 28, "F")
-
-            self.set_font("Helvetica", "B", 17)
-            self.set_text_color(255, 255, 255)
-            self.set_xy(15, 7)
-            self.cell(100, 8, "LEXORA AI")
-
-            self.set_font("Helvetica", "", 8)
-            self.set_text_color(212, 176, 98)
-            self.set_xy(15, 17)
-            self.cell(150, 5, "PAKISTAN LEGAL DOCUMENT PLATFORM")
-
-            self.set_draw_color(212, 176, 98)
-            self.set_line_width(0.8)
-            self.line(15, 28, 195, 28)
-
-            self.set_y(37)
-
-        def footer(self):
-            self.set_y(-17)
-            self.set_draw_color(212, 176, 98)
-            self.set_line_width(0.4)
-            self.line(15, self.get_y(), 195, self.get_y())
-
-            self.set_y(-13)
-            self.set_font("Helvetica", "", 8)
-            self.set_text_color(110, 120, 135)
-            self.cell(130, 6, "LEXORA AI | Preliminary Legal Draft", align="L")
-            self.cell(50, 6, f"Page {self.page_no()}", align="R")
-
-    pdf = LexoraPDF(format="A4")
+    pdf = FPDF(format="A4")
     pdf.set_margins(15, 15, 15)
-    pdf.set_auto_page_break(auto=True, margin=23)
+    pdf.set_auto_page_break(auto=True, margin=20)
     pdf.add_page()
     pdf.set_title(f"Lexora AI - {document_type}")
-    pdf.set_author("Lexora AI")
 
-    is_urdu = language == "اردو"
-
-    if is_urdu:
+    if language == "اردو":
         font_path = Path(__file__).resolve().parent / "NotoNastaliqUrdu-Regular.ttf"
-
         if not font_path.is_file():
             raise FileNotFoundError(
                 "Urdu font file missing. Place NotoNastaliqUrdu-Regular.ttf "
                 "in the same folder as app.py."
             )
-
         pdf.add_font("Noto", fname=str(font_path))
-
         if not hasattr(pdf, "set_text_shaping"):
             raise RuntimeError(
-                "Urdu shaping is unavailable. Install fpdf2 and uharfbuzz."
+                "Urdu shaping is unavailable. Install fpdf2 and uharfbuzz (see requirements.txt)."
             )
-
         try:
             pdf.set_text_shaping(
-                use_shaping_engine=True,
-                direction="rtl",
-                script="arab",
-                language="urd"
+                use_shaping_engine=True, direction="rtl", script="arab", language="urd"
             )
         except Exception as exc:
             raise RuntimeError(
                 "Urdu shaping could not start. Check fpdf2, uharfbuzz and the Urdu font."
             ) from exc
-
-    # Document title
-    titles_en = {
-        "Rent Agreement": "RENT AGREEMENT",
-        "Affidavit": "AFFIDAVIT",
-        "Legal Notice": "LEGAL NOTICE",
-    }
-
-    title = DOC_TITLES_UR[document_type] if is_urdu else titles_en[document_type]
-
-    if is_urdu:
-        pdf.set_font("Noto", size=20)
-        pdf.set_text_color(20, 36, 58)
-        pdf.multi_cell(
-            180, 19, title,
-            align="R",
-            wrapmode="CHAR",
-            new_x="LMARGIN",
-            new_y="NEXT"
-        )
-    else:
-        pdf.set_font("Helvetica", "B", 19)
-        pdf.set_text_color(20, 36, 58)
-        pdf.multi_cell(
-            180, 12, title,
-            align="C",
-            new_x="LMARGIN",
-            new_y="NEXT"
-        )
-
-    # Date and gold divider
-    pdf.ln(2)
-    pdf.set_font("Helvetica", "", 9)
-    pdf.set_text_color(110, 120, 135)
-    pdf.cell(
-        180, 6,
-        "Generated on: " + date.today().strftime("%d-%m-%Y"),
-        align="C"
-    )
-
-    pdf.ln(9)
-    pdf.set_draw_color(212, 176, 98)
-    pdf.set_line_width(0.8)
-    pdf.line(15, pdf.get_y(), 195, pdf.get_y())
-    pdf.ln(8)
-
-    # Document information fields
-    for en_label, ur_label, value in details:
-        label = ur_label if is_urdu else en_label
-        value = str(value).strip() or "________________"
-
-        if is_urdu:
-            # Urdu field heading
-            pdf.set_fill_color(35, 49, 69)
-            pdf.set_text_color(255, 255, 255)
-            pdf.set_font("Noto", size=12)
-            pdf.multi_cell(
-                180, 15, label,
-                align="R",
-                fill=True,
-                wrapmode="CHAR",
-                new_x="LMARGIN",
-                new_y="NEXT"
-            )
-
-            # Urdu field content
-            pdf.set_fill_color(246, 247, 249)
-            pdf.set_text_color(35, 45, 60)
-            pdf.set_font("Noto", size=12)
-            pdf.multi_cell(
-                180, 17, value,
-                align="R",
-                fill=True,
-                wrapmode="CHAR",
-                new_x="LMARGIN",
-                new_y="NEXT"
-            )
-
-        else:
-            # English field heading
-            pdf.set_fill_color(35, 49, 69)
-            pdf.set_text_color(255, 255, 255)
-            pdf.set_font("Helvetica", "B", 10)
-            pdf.multi_cell(
-                180, 8, latin_text(label),
-                fill=True,
-                new_x="LMARGIN",
-                new_y="NEXT"
-            )
-
-            # English field content
-            pdf.set_fill_color(246, 247, 249)
-            pdf.set_text_color(35, 45, 60)
-            pdf.set_font("Helvetica", "", 11)
-            pdf.multi_cell(
-                180, 8, latin_text(value),
-                fill=True,
-                new_x="LMARGIN",
-                new_y="NEXT"
-            )
-
-        pdf.ln(3)
-
-    # Signature section
-    pdf.ln(5)
-    pdf.set_draw_color(212, 176, 98)
-    pdf.set_line_width(0.5)
-    pdf.line(15, pdf.get_y(), 195, pdf.get_y())
-    pdf.ln(9)
-
-    if is_urdu:
-        pdf.set_font("Noto", size=12)
-        pdf.set_text_color(35, 45, 60)
-        pdf.multi_cell(
-            180, 16,
-            "دستخط اور تصدیق",
-            align="R",
-            wrapmode="CHAR",
-            new_x="LMARGIN",
-            new_y="NEXT"
-        )
-        pdf.ln(8)
-        pdf.set_font("Noto", size=10)
-        pdf.multi_cell(
-            180, 15,
-            "دستخط: ____________________       تاریخ: ____________________",
-            align="R",
-            wrapmode="CHAR",
-            new_x="LMARGIN",
-            new_y="NEXT"
-        )
-    else:
-        pdf.set_font("Helvetica", "B", 11)
-        pdf.set_text_color(20, 36, 58)
-        pdf.cell(180, 7, "SIGNATURE & VERIFICATION")
-        pdf.ln(14)
-
-        pdf.set_font("Helvetica", "", 10)
-        pdf.set_text_color(60, 70, 85)
-        pdf.cell(90, 7, "Signature: ____________________")
-        pdf.cell(90, 7, "Date: ____________________")
-        pdf.ln(12)
-
-    # Legal disclaimer
-    pdf.ln(5)
-    pdf.set_fill_color(250, 246, 235)
-    pdf.set_draw_color(212, 176, 98)
-    pdf.set_text_color(80, 65, 38)
-
-    if is_urdu:
-        pdf.set_font("Noto", size=10)
-        disclaimer = (
-            "اہم نوٹ: یہ صرف ابتدائی مسودہ ہے۔ دستخط یا استعمال سے پہلے "
-            "پاکستانی وکیل سے اس کا جائزہ ضرور کروائیں۔"
-        )
-        pdf.multi_cell(
-            180, 15, disclaimer,
-            border=1,
-            fill=True,
-            align="R",
-            wrapmode="CHAR",
-            new_x="LMARGIN",
-            new_y="NEXT"
-        )
-        filename = f"LexoraAI_Urdu_{document_type.replace(' ', '_')}.pdf"
-        label = "اردو PDF ڈاؤن لوڈ کریں"
-
-    else:
-        pdf.set_font("Helvetica", "", 9)
-        disclaimer = (
-            "IMPORTANT: This is a preliminary draft only. It is not a substitute "
-            "for professional legal advice. A qualified Pakistani lawyer should "
-            "review this document before signing or use."
-        )
-        pdf.multi_cell(
-            180, 6, disclaimer,
-            border=1,
-            fill=True,
-            align="L",
-            new_x="LMARGIN",
-            new_y="NEXT"
-        )
-        filename = f"LexoraAI_English_{document_type.replace(' ', '_')}.pdf"
-        label = "Download English PDF"
-
-    return bytes(pdf.output()), filename, label
 
         pdf.set_font("Noto", size=19)
         pdf.multi_cell(180, 18, DOC_TITLES_UR[document_type], align="R",
@@ -796,7 +567,24 @@ def build_pdf(details, language, document_type):
             pdf.set_font("Helvetica", "B", 11)
             pdf.set_text_color(20, 36, 58)
             pdf.multi_cell(180, 7, latin_text(en_label) + ":",
-                           
+                           new_x="LMARGIN", new_y="NEXT")
+            pdf.set_font("Helvetica", size=11)
+            pdf.set_text_color(40, 52, 67)
+            pdf.multi_cell(180, 7, latin_text(value),
+                           new_x="LMARGIN", new_y="NEXT")
+            pdf.ln(2)
+        pdf.ln(5)
+        pdf.set_font("Helvetica", size=9)
+        pdf.multi_cell(
+            180, 6,
+            "Important: This is a preliminary draft only. A qualified Pakistani "
+            "lawyer should review this document before signing or use.",
+            new_x="LMARGIN", new_y="NEXT"
+        )
+        filename = f"LexoraAI_English_{document_type.replace(' ', '_')}.pdf"
+        label = "Download English PDF"
+
+    return bytes(pdf.output()), filename, label
 
 
 def show_preview(document_type, language, details):
