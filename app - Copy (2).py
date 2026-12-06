@@ -1,10 +1,10 @@
+import requests
 import streamlit as st
 from fpdf import FPDF
 from pathlib import Path
-import requests
 
 # =====================================================
-# PAGE SETTINGS
+# PAGE SETTINGS (must be the first Streamlit call)
 # =====================================================
 st.set_page_config(
     page_title="Lexora AI | Pakistan Legal Documents",
@@ -12,132 +12,232 @@ st.set_page_config(
     layout="wide"
 )
 
+PAGES = [
+    "🏠 Home",
+    "📄 Documents",
+    "🤖 AI Assistant",
+    "📚 Legal Info",
+    "❓ FAQ",
+    "ℹ️ About",
+]
+
+if "nav_page" not in st.session_state:
+    st.session_state.nav_page = PAGES[0]
+
 # =====================================================
-# STYLE (light theme: navy text, white cards, gold accents)
+# THEME: emerald, ivory and brass gold
 # =====================================================
-st.markdown("""
+STYLE = """
 <style>
 
-/* ========== PAGE ========== */
-.stApp {
-    background: #F4F6FB !important;
-    color: #14213D !important;
+:root {
+    --em: #0B6B4D;
+    --em-d: #063D2E;
+    --em-l: #E4F2EA;
+    --gold: #C9A227;
+    --gold-l: #F6E7B0;
+    --gold-d: #8A6D0B;
+    --ink: #10261D;
+    --muted: #4B5F55;
+    --line: #D9E3DC;
 }
-[data-testid="stHeader"] { background: #F4F6FB !important; }
 
-.main .block-container {
+/* ---------- page ---------- */
+.stApp {
+    background: linear-gradient(180deg, #F8F6EF 0%, #EEF5F0 100%) !important;
+    color: var(--ink) !important;
+}
+[data-testid="stHeader"] { background: transparent !important; }
+footer { visibility: hidden; }
+
+.block-container {
     max-width: 1150px;
-    padding-top: 2rem;
+    padding-top: 1.5rem;
     padding-bottom: 3rem;
 }
 
-/* ========== TEXT ========== */
-.stApp p, .stApp li, .stApp label, .stApp span,
-.stApp div[data-testid="stMarkdownContainer"] { color: #14213D; }
-
-.stApp h1, .stApp h2, .stApp h3, .stApp h4 { color: #14213D !important; }
+/* ---------- normal text ---------- */
+.stApp [data-testid="stMarkdownContainer"] p,
+.stApp [data-testid="stMarkdownContainer"] li,
+.stApp [data-testid="stMarkdownContainer"] strong,
+.stApp label,
+.stApp h1, .stApp h2, .stApp h3, .stApp h4 {
+    color: var(--ink) !important;
+}
 .stApp a { color: #1D4ED8 !important; }
 
 [data-testid="stCaptionContainer"],
-[data-testid="stCaptionContainer"] * { color: #475569 !important; }
+[data-testid="stCaptionContainer"] * { color: var(--muted) !important; }
 
 [data-testid="stWidgetLabel"],
 [data-testid="stWidgetLabel"] p,
 [data-testid="stWidgetLabel"] label {
-    color: #14213D !important;
+    color: var(--ink) !important;
     font-weight: 700 !important;
 }
 
-hr { border-color: #CBD5E1 !important; }
+hr { border-color: var(--line) !important; }
 
-/* ========== HERO ========== */
-.stApp .hero {
-    background: linear-gradient(120deg, #0F1B33, #24407A);
-    padding: 46px 20px;
-    border: 2px solid #D4AF37;
-    border-radius: 20px;
+/* ---------- top brand ---------- */
+.stApp .brand {
     text-align: center;
-    margin-bottom: 26px;
-    box-shadow: 0 10px 28px rgba(20, 33, 61, 0.28);
+    margin-bottom: 8px;
 }
-.stApp .hero h1 {
-    color: #F4C76B !important;
-    font-size: 48px;
+.stApp .brand span {
+    color: var(--em-d) !important;
+    font-size: 28px;
     font-weight: 800;
-    letter-spacing: 1px;
-    margin: 0 0 6px 0;
+    border-bottom: 3px solid var(--gold);
+    padding-bottom: 4px;
 }
-.stApp .hero p {
+
+/* ---------- hero ---------- */
+.stApp .hero {
+    background: linear-gradient(135deg, #052E23 0%, #0B6B4D 100%);
+    border: 2px solid var(--gold);
+    border-radius: 22px;
+    padding: 52px 24px;
+    text-align: center;
+    margin-bottom: 24px;
+    box-shadow: 0 12px 30px rgba(6, 61, 46, 0.30);
+}
+.stApp .hero .hero-title {
+    color: #F6D77A !important;
+    font-size: 52px;
+    font-weight: 800;
+    line-height: 1.15;
+    margin: 0 0 10px 0;
+}
+.stApp .hero .hero-sub {
     color: #FFFFFF !important;
-    font-size: 17px;
+    font-size: 21px;
+    font-weight: 600;
     margin: 4px 0;
 }
+.stApp .hero .hero-text {
+    color: #D5EBDD !important;
+    font-size: 16px;
+    margin: 6px 0 0 0;
+}
 
+/* ---------- section titles ---------- */
 .stApp .section-title {
-    color: #14213D !important;
+    color: var(--em-d) !important;
     font-size: 25px;
     font-weight: 800;
-    margin-top: 40px;
-    margin-bottom: 16px;
+    margin: 38px 0 16px 0;
     padding-bottom: 6px;
-    border-bottom: 3px solid #D4AF37;
+    border-bottom: 3px solid var(--gold);
     display: inline-block;
 }
 
-/* ========== STATS STRIP ========== */
+/* ---------- stats ---------- */
 .stat {
-    background: #14213D;
-    border-radius: 14px;
-    padding: 16px 10px;
-    text-align: center;
-    border-bottom: 4px solid #D4AF37;
-}
-.stApp .stat h3 { color: #F4C76B !important; margin: 0; font-size: 26px; }
-.stApp .stat p  { color: #FFFFFF !important; margin: 2px 0 0 0; font-size: 14px; }
-
-/* ========== CARDS ========== */
-.doc-card {
     background: #FFFFFF;
-    border: 1px solid #D4AF37;
-    border-top: 5px solid #D4AF37;
-    border-radius: 15px;
+    border: 1px solid var(--line);
+    border-bottom: 4px solid var(--gold);
+    border-radius: 14px;
+    padding: 16px 8px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(6, 61, 46, 0.08);
+}
+.stApp .stat .stat-num {
+    color: var(--em) !important;
+    font-size: 28px;
+    font-weight: 800;
+}
+.stApp .stat .stat-label {
+    color: var(--muted) !important;
+    font-size: 14px;
+}
+
+/* ---------- cards ---------- */
+.card {
+    background: #FFFFFF;
+    border: 1px solid var(--line);
+    border-top: 5px solid var(--gold);
+    border-radius: 16px;
     padding: 22px 14px;
     text-align: center;
-    min-height: 190px;
+    min-height: 200px;
     margin-bottom: 16px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    box-shadow: 0 5px 15px rgba(20, 33, 61, 0.10);
+    box-shadow: 0 5px 15px rgba(6, 61, 46, 0.08);
 }
-.stApp .doc-card h3 { color: #14213D !important; font-size: 19px; margin-bottom: 4px; }
-.stApp .doc-card p  { color: #334155 !important; font-size: 15px; margin: 3px 0; }
+.card .card-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: var(--em-l);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    margin-bottom: 10px;
+}
+.stApp .card .card-title {
+    color: var(--em-d) !important;
+    font-size: 19px;
+    font-weight: 800;
+    margin-bottom: 2px;
+}
+.stApp .card .card-ur {
+    color: var(--gold-d) !important;
+    font-size: 18px;
+    font-weight: 700;
+    margin: 2px 0;
+}
+.stApp .card .card-text {
+    color: var(--muted) !important;
+    font-size: 15px;
+    line-height: 1.55;
+    margin-top: 4px;
+}
 
 .info-card {
     background: #FFFFFF;
     padding: 22px;
     border-radius: 14px;
-    border-left: 6px solid #D4AF37;
-    box-shadow: 0 4px 12px rgba(20, 33, 61, 0.08);
+    border-left: 6px solid var(--gold);
+    box-shadow: 0 4px 12px rgba(6, 61, 46, 0.08);
     margin-top: 20px;
 }
-.stApp .info-card h3 { color: #14213D !important; }
-.stApp .info-card p  { color: #334155 !important; font-size: 16px; line-height: 1.7; }
+.stApp .info-card .info-title {
+    color: var(--em-d) !important;
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 6px;
+}
+.stApp .info-card .info-text {
+    color: #2B3F35 !important;
+    font-size: 16px;
+    line-height: 1.7;
+}
 
-/* ========== FOOTER ========== */
-.footer {
-    background: #14213D;
-    border: 2px solid #D4AF37;
-    padding: 22px;
-    border-radius: 14px;
+/* ---------- footer ---------- */
+.stApp .footer {
+    background: linear-gradient(135deg, #052E23 0%, #0B6B4D 100%);
+    border: 2px solid var(--gold);
+    padding: 24px;
+    border-radius: 16px;
     text-align: center;
     margin-top: 35px;
 }
-.stApp .footer h3 { color: #F4C76B !important; }
-.stApp .footer p  { color: #FFFFFF !important; margin: 3px 0; }
+.stApp .footer .footer-title {
+    color: #F6D77A !important;
+    font-size: 22px;
+    font-weight: 800;
+}
+.stApp .footer .footer-text {
+    color: #FFFFFF !important;
+    font-size: 15px;
+    margin-top: 3px;
+}
 
-/* ========== INPUTS ========== */
+/* ---------- inputs ---------- */
 [data-testid="stTextInput"] div[data-baseweb="input"],
 [data-testid="stTextInput"] div[data-baseweb="base-input"],
 [data-testid="stNumberInput"] div[data-baseweb="input"],
@@ -148,296 +248,372 @@ hr { border-color: #CBD5E1 !important; }
 [data-testid="stTextArea"] div[data-baseweb="base-input"],
 [data-testid="stSelectbox"] div[data-baseweb="select"] > div {
     background-color: #FFFFFF !important;
-    border: 2px solid #D4AF37 !important;
+    border: 2px solid #B7CCBF !important;
     border-radius: 10px !important;
 }
 
 [data-testid="stTextInput"] div[data-baseweb="input"]:focus-within,
 [data-testid="stNumberInput"] div[data-baseweb="input"]:focus-within,
 [data-testid="stDateInput"] div[data-baseweb="input"]:focus-within,
-[data-testid="stTextArea"] div[data-baseweb="textarea"]:focus-within {
-    border-color: #14213D !important;
+[data-testid="stTextArea"] div[data-baseweb="textarea"]:focus-within,
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div:focus-within {
+    border-color: var(--em) !important;
 }
 
-.stApp input, .stApp textarea {
+.stApp input,
+.stApp textarea {
     background-color: #FFFFFF !important;
-    color: #14213D !important;
-    -webkit-text-fill-color: #14213D !important;
-    caret-color: #14213D !important;
+    color: var(--ink) !important;
+    -webkit-text-fill-color: var(--ink) !important;
+    caret-color: var(--ink) !important;
     opacity: 1 !important;
     font-weight: 600 !important;
 }
-.stApp input::placeholder, .stApp textarea::placeholder {
-    color: #64748B !important;
-    -webkit-text-fill-color: #64748B !important;
+.stApp input::placeholder,
+.stApp textarea::placeholder {
+    color: #6B7F75 !important;
+    -webkit-text-fill-color: #6B7F75 !important;
     opacity: 1 !important;
 }
 
-[data-testid="stDateInput"] *, [data-testid="stDateInput"] input,
-[data-testid="stSelectbox"] div[data-baseweb="select"] *,
-[data-testid="stSelectbox"] input {
-    color: #14213D !important;
-    -webkit-text-fill-color: #14213D !important;
+[data-testid="stDateInput"] *,
+[data-testid="stSelectbox"] div[data-baseweb="select"] * {
+    color: var(--ink) !important;
+    -webkit-text-fill-color: var(--ink) !important;
     opacity: 1 !important;
     font-weight: 600 !important;
 }
 
-[data-testid="stSelectbox"] svg, [data-testid="stDateInput"] svg {
-    fill: #14213D !important;
-    color: #14213D !important;
+[data-testid="stSelectbox"] svg,
+[data-testid="stDateInput"] svg {
+    fill: var(--ink) !important;
+    color: var(--ink) !important;
 }
 
 [data-testid="stNumberInput"] button {
-    background-color: #EEF2F7 !important;
-    color: #14213D !important;
+    background-color: var(--em-l) !important;
+    color: var(--ink) !important;
 }
 [data-testid="stNumberInput"] button svg {
-    fill: #14213D !important;
-    color: #14213D !important;
+    fill: var(--ink) !important;
+    color: var(--ink) !important;
 }
 
-div[data-baseweb="menu"], ul[role="listbox"] { background-color: #FFFFFF !important; }
+div[data-baseweb="menu"],
+div[data-baseweb="popover"] ul,
+ul[role="listbox"] { background-color: #FFFFFF !important; }
 
-ul[role="listbox"] *, div[data-baseweb="menu"] *,
-li[role="option"], li[role="option"] * {
-    color: #14213D !important;
-    -webkit-text-fill-color: #14213D !important;
+ul[role="listbox"] *,
+div[data-baseweb="menu"] *,
+li[role="option"],
+li[role="option"] * {
+    color: var(--ink) !important;
+    -webkit-text-fill-color: var(--ink) !important;
 }
-li[role="option"]:hover, li[role="option"][aria-selected="true"] {
-    background-color: #FFF1C2 !important;
+li[role="option"]:hover,
+li[role="option"][aria-selected="true"] {
+    background-color: var(--em-l) !important;
 }
 
-/* ========== BUTTONS ========== */
-.stButton > button {
-    background: linear-gradient(135deg, #E5C25A, #D4AF37) !important;
-    border: none !important;
-    border-radius: 12px !important;
-    padding: 10px 20px !important;
+/* ---------- buttons ---------- */
+.stButton button,
+[data-testid="stButton"] button {
+    width: 100% !important;
     min-height: 46px !important;
-    box-shadow: 0 3px 8px rgba(20, 33, 61, 0.18);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border-radius: 12px !important;
+    background: #FFFFFF !important;
+    border: 2px solid var(--gold) !important;
+    box-shadow: 0 2px 6px rgba(6, 61, 46, 0.10);
 }
-.stButton > button, .stButton > button p,
-.stButton > button span, .stButton > button div {
-    color: #14213D !important;
+.stButton button p,
+.stButton button span,
+[data-testid="stButton"] button p,
+[data-testid="stButton"] button span {
+    color: var(--em-d) !important;
     font-weight: 700 !important;
 }
-.stButton > button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 16px rgba(212, 175, 55, 0.4);
+.stButton button:hover,
+[data-testid="stButton"] button:hover {
+    background: var(--gold-l) !important;
 }
 
-.stDownloadButton > button {
-    background: #14213D !important;
-    border: none !important;
-    border-radius: 12px !important;
-    min-height: 46px !important;
-    width: 100%;
+.stButton button[kind="primary"],
+[data-testid="stButton"] button[kind="primary"],
+.stButton button[data-testid="stBaseButton-primary"],
+[data-testid="stButton"] button[data-testid="stBaseButton-primary"] {
+    background: linear-gradient(135deg, #0B6B4D, #063D2E) !important;
+    border: 2px solid #063D2E !important;
 }
-.stDownloadButton > button, .stDownloadButton > button p,
-.stDownloadButton > button span, .stDownloadButton > button div {
+.stButton button[kind="primary"] p,
+.stButton button[kind="primary"] span,
+[data-testid="stButton"] button[kind="primary"] p,
+[data-testid="stButton"] button[kind="primary"] span,
+.stButton button[data-testid="stBaseButton-primary"] p,
+[data-testid="stButton"] button[data-testid="stBaseButton-primary"] p {
     color: #FFFFFF !important;
-    font-weight: 700 !important;
 }
-.stDownloadButton > button:hover { background: #24407A !important; }
+.stButton button[kind="primary"]:hover,
+[data-testid="stButton"] button[kind="primary"]:hover {
+    background: linear-gradient(135deg, #0E7C5A, #0B6B4D) !important;
+}
 
-/* ========== ALERTS ========== */
+.stDownloadButton button,
+[data-testid="stDownloadButton"] button {
+    width: 100% !important;
+    min-height: 46px !important;
+    border-radius: 12px !important;
+    background: linear-gradient(135deg, #C9A227, #B38E12) !important;
+    border: none !important;
+}
+.stDownloadButton button p,
+.stDownloadButton button span,
+[data-testid="stDownloadButton"] button p,
+[data-testid="stDownloadButton"] button span {
+    color: #10261D !important;
+    font-weight: 800 !important;
+}
+
+/* ---------- alerts ---------- */
 [data-testid="stAlert"] {
-    background-color: #FFF8E1 !important;
-    border: 1px solid #D4AF37 !important;
+    background-color: #FFFBEA !important;
+    border: 1px solid var(--gold) !important;
     border-radius: 12px !important;
 }
-[data-testid="stAlert"], [data-testid="stAlert"] *,
+[data-testid="stAlert"],
+[data-testid="stAlert"] *,
 [data-testid="stAlert"] p {
-    color: #14213D !important;
+    color: var(--ink) !important;
     font-size: 15px !important;
 }
 
-/* ========== TOP NAVIGATION (segmented control pills) ========== */
-[data-testid="stButtonGroup"] {
-    justify-content: center !important;
-    flex-wrap: wrap !important;
-    gap: 8px !important;
-}
-button[data-testid="stBaseButton-segmented_control"] {
-    background: #FFFFFF !important;
-    border: 2px solid #D4AF37 !important;
-    border-radius: 999px !important;
-    padding: 6px 18px !important;
-    transition: all 0.2s ease;
-}
-button[data-testid="stBaseButton-segmented_control"]:hover {
-    background: #FFF1C2 !important;
-}
-button[data-testid="stBaseButton-segmented_controlActive"] {
-    background: #14213D !important;
-    border: 2px solid #14213D !important;
-    border-radius: 999px !important;
-    padding: 6px 18px !important;
-}
-button[data-testid="stBaseButton-segmented_control"] p {
-    color: #14213D !important;
-    font-weight: 700 !important;
-}
-button[data-testid="stBaseButton-segmented_controlActive"] p {
-    color: #FFFFFF !important;
-    font-weight: 700 !important;
-}
-
-/* ========== EXPANDERS ========== */
+/* ---------- expanders ---------- */
 [data-testid="stExpander"] details {
     background: #FFFFFF !important;
-    border: 1px solid #D4AF37 !important;
+    border: 1px solid var(--line) !important;
+    border-left: 5px solid var(--gold) !important;
     border-radius: 12px !important;
 }
 [data-testid="stExpander"] summary,
 [data-testid="stExpander"] summary * {
-    color: #14213D !important;
+    color: var(--em-d) !important;
     font-weight: 700 !important;
 }
-[data-testid="stExpander"] summary svg { fill: #14213D !important; }
-[data-testid="stExpander"] p, [data-testid="stExpander"] li,
-[data-testid="stExpander"] span {
-    color: #1E293B !important;
+[data-testid="stExpander"] summary svg { fill: var(--em-d) !important; }
+[data-testid="stExpander"] p,
+[data-testid="stExpander"] li {
+    color: #1E3329 !important;
     line-height: 1.7;
 }
-[data-testid="stExpander"] strong { color: #14213D !important; }
+[data-testid="stExpander"] strong { color: var(--em-d) !important; }
 
-/* ========== CHATBOT ========== */
-.lexora-header {
-    background: linear-gradient(135deg, #0F1B33, #24407A);
-    padding: 25px 15px;
+/* ---------- chatbot ---------- */
+.stApp .chat-header {
+    background: linear-gradient(135deg, #052E23 0%, #0B6B4D 100%);
+    border: 2px solid var(--gold);
+    padding: 26px 15px;
     border-radius: 18px;
     text-align: center;
     margin-bottom: 20px;
-    border: 2px solid #D4AF37;
 }
-.stApp .lexora-title {
-    color: #F4C76B !important;
+.stApp .chat-header .chat-title {
+    color: #F6D77A !important;
     font-size: clamp(24px, 5vw, 34px);
     font-weight: 800;
-    margin: 0;
 }
-.stApp .lexora-description {
+.stApp .chat-header .chat-sub {
     color: #FFFFFF !important;
     font-size: 15px;
     margin-top: 8px;
 }
 
-.lexora-info {
+.chat-info {
     background: #FFFFFF;
     padding: 16px;
     border-radius: 12px;
-    border-left: 6px solid #D4AF37;
-    box-shadow: 0 4px 12px rgba(20, 33, 61, 0.08);
+    border-left: 6px solid var(--gold);
+    box-shadow: 0 4px 12px rgba(6, 61, 46, 0.08);
     margin-bottom: 15px;
-    line-height: 1.7;
+}
+.stApp .chat-info .chat-info-title {
+    color: var(--em-d) !important;
+    font-size: 17px;
+    font-weight: 800;
+    margin-bottom: 6px;
+}
+.stApp .chat-info .chat-info-text {
+    color: #2B3F35 !important;
     font-size: 16px;
+    line-height: 1.7;
+    margin-bottom: 4px;
 }
-.stApp .lexora-info, .stApp .lexora-info p, .stApp .lexora-info b {
-    color: #14213D !important;
-}
-.lexora-info p { margin: 0 0 8px 0; }
 
 [data-testid="stChatMessage"] {
     background-color: #FFFFFF !important;
-    border: 1px solid #CBD5E1 !important;
-    border-left: 5px solid #D4AF37 !important;
+    border: 1px solid var(--line) !important;
+    border-left: 5px solid var(--gold) !important;
     border-radius: 14px !important;
     padding: 12px !important;
 }
-[data-testid="stChatMessage"] p, [data-testid="stChatMessage"] li,
-[data-testid="stChatMessage"] span,
-[data-testid="stChatMessage"] div[data-testid="stMarkdownContainer"] {
-    color: #14213D !important;
+[data-testid="stChatMessage"] p,
+[data-testid="stChatMessage"] li,
+[data-testid="stChatMessage"] span {
+    color: var(--ink) !important;
     font-size: 16px;
     line-height: 1.7;
 }
-[data-testid="stChatMessage"] h1, [data-testid="stChatMessage"] h2,
-[data-testid="stChatMessage"] h3, [data-testid="stChatMessage"] h4,
-[data-testid="stChatMessage"] strong { color: #14213D !important; }
+[data-testid="stChatMessage"] strong,
+[data-testid="stChatMessage"] h1,
+[data-testid="stChatMessage"] h2,
+[data-testid="stChatMessage"] h3,
+[data-testid="stChatMessage"] h4 { color: var(--em-d) !important; }
 
 [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] {
     unicode-bidi: plaintext;
 }
 
-pre, [data-testid="stCode"], [data-testid="stCode"] pre {
-    background-color: #EEF2F7 !important;
-    border: 1px solid #CBD5E1 !important;
+pre,
+[data-testid="stCode"],
+[data-testid="stCode"] pre {
+    background-color: #EEF5F0 !important;
+    border: 1px solid var(--line) !important;
     border-radius: 10px !important;
 }
-pre code, pre code span, [data-testid="stCode"] code, [data-testid="stCode"] span {
+pre code, pre code span,
+[data-testid="stCode"] code, [data-testid="stCode"] span {
     background-color: transparent !important;
-    color: #0B1E3F !important;
+    color: #063D2E !important;
 }
 code {
-    background-color: #EEF2F7 !important;
-    color: #0B1E3F !important;
+    background-color: #EEF5F0 !important;
+    color: #063D2E !important;
     border-radius: 6px;
     padding: 2px 6px;
 }
 
-[data-testid="stBottom"], [data-testid="stBottom"] > div,
-[data-testid="stBottomBlockContainer"] { background-color: #F4F6FB !important; }
+[data-testid="stBottom"],
+[data-testid="stBottom"] > div,
+[data-testid="stBottomBlockContainer"] {
+    background-color: #EEF5F0 !important;
+}
 
-[data-testid="stChatInput"], [data-testid="stChatInput"] > div,
+[data-testid="stChatInput"],
+[data-testid="stChatInput"] > div,
 [data-testid="stChatInput"] div[data-baseweb="textarea"],
 [data-testid="stChatInput"] div[data-baseweb="base-input"] {
     background-color: #FFFFFF !important;
 }
 [data-testid="stChatInput"] {
-    border: 2px solid #D4AF37 !important;
+    border: 2px solid var(--gold) !important;
     border-radius: 14px !important;
 }
 [data-testid="stChatInput"] textarea {
-    color: #14213D !important;
-    -webkit-text-fill-color: #14213D !important;
+    color: var(--ink) !important;
+    -webkit-text-fill-color: var(--ink) !important;
     font-size: 16px !important;
 }
-[data-testid="stChatInputSubmitButton"], [data-testid="stChatInput"] button {
-    background-color: #D4AF37 !important;
+[data-testid="stChatInputSubmitButton"],
+[data-testid="stChatInput"] button {
+    background-color: var(--em) !important;
     border-radius: 10px !important;
 }
-[data-testid="stChatInputSubmitButton"] svg, [data-testid="stChatInput"] button svg {
-    fill: #14213D !important;
-    color: #14213D !important;
+[data-testid="stChatInputSubmitButton"] svg,
+[data-testid="stChatInput"] button svg {
+    fill: #FFFFFF !important;
+    color: #FFFFFF !important;
 }
 
-[data-testid="stSpinner"], [data-testid="stSpinner"] * { color: #14213D !important; }
+[data-testid="stSpinner"],
+[data-testid="stSpinner"] * { color: var(--ink) !important; }
 
-/* ========== ANIMATION ========== */
-@keyframes lexoraFade {
-    from { opacity: 0; transform: translateY(8px); }
+/* ---------- one gentle entrance, hero only ---------- */
+@keyframes heroIn {
+    from { opacity: 0; transform: translateY(10px); }
     to   { opacity: 1; transform: translateY(0); }
 }
-.hero, .doc-card, .info-card, .lexora-header, .lexora-info, .stat {
-    animation: lexoraFade 0.5s ease both;
-}
-.doc-card { transition: transform 0.25s ease, box-shadow 0.25s ease; }
-.doc-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 10px 22px rgba(212, 175, 55, 0.35);
+.hero { animation: heroIn 0.6s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+    .hero { animation: none; }
 }
 
-/* ========== MOBILE ========== */
+/* ---------- mobile ---------- */
 @media screen and (max-width: 768px) {
-    .stApp .hero h1 { font-size: 34px; }
-    .hero { padding: 28px 14px; }
-    .lexora-header { padding: 18px 10px; }
+    .stApp .hero .hero-title { font-size: 34px; }
+    .stApp .hero { padding: 30px 14px; }
+    .stApp .chat-header { padding: 18px 10px; }
     .stApp input, .stApp textarea { font-size: 16px !important; }
-    .stButton > button, .stDownloadButton > button {
-        width: 100% !important;
-        font-size: 16px !important;
-    }
     [data-testid="stMarkdownContainer"] p { overflow-wrap: anywhere !important; }
 }
 
 </style>
-""", unsafe_allow_html=True)
+"""
+
+st.markdown(STYLE, unsafe_allow_html=True)
+
+
+# =====================================================
+# SMALL HELPERS
+# =====================================================
+def html(block):
+    """Render an HTML block on one line so Markdown never treats it as code."""
+    one_line = " ".join(line.strip() for line in block.strip().splitlines())
+    st.markdown(one_line, unsafe_allow_html=True)
+
+
+def section_title(text):
+    html(f'<div class="section-title">{text}</div>')
+
+
+def card(icon, title, text, urdu=""):
+    urdu_line = f'<div class="card-ur">{urdu}</div>' if urdu else ""
+    html(
+        f'<div class="card">'
+        f'<div class="card-icon">{icon}</div>'
+        f'<div class="card-title">{title}</div>'
+        f'{urdu_line}'
+        f'<div class="card-text">{text}</div>'
+        f'</div>'
+    )
+
+
+def info_card(title, text):
+    html(
+        f'<div class="info-card">'
+        f'<div class="info-title">{title}</div>'
+        f'<div class="info-text">{text}</div>'
+        f'</div>'
+    )
 
 
 def go_to(page_name):
     st.session_state.nav_page = page_name
+
+
+def latin(text):
+    """Make text safe for the built-in English PDF font."""
+    swaps = {
+        "\u2018": "'", "\u2019": "'",
+        "\u201c": '"', "\u201d": '"',
+        "\u2013": "-", "\u2014": "-",
+        "\u2026": "...",
+    }
+    text = str(text)
+    for old, new in swaps.items():
+        text = text.replace(old, new)
+    return text.encode("latin-1", "replace").decode("latin-1")
+
+
+def render_nav():
+    cols = st.columns(len(PAGES))
+    for index, (col, page) in enumerate(zip(cols, PAGES)):
+        with col:
+            st.button(
+                page,
+                key=f"nav_{index}",
+                type="primary" if page == st.session_state.nav_page else "secondary",
+                on_click=go_to,
+                args=(page,)
+            )
 
 
 # =====================================================
@@ -445,127 +621,77 @@ def go_to(page_name):
 # =====================================================
 def page_home():
 
-    st.markdown("""
+    html("""
     <div class="hero">
-        <h1>⚖️ Lexora AI</h1>
-        <p>Pakistan Legal Document Generator</p>
-        <p>Create preliminary legal document drafts in English and Urdu.</p>
+        <div class="hero-title">⚖️ Lexora AI</div>
+        <div class="hero-sub">Pakistan Legal Document Generator</div>
+        <div class="hero-text">Create preliminary legal document drafts in English and Urdu.</div>
     </div>
-    """, unsafe_allow_html=True)
+    """)
 
-    # STATS STRIP
-    t1, t2, t3, t4 = st.columns(4)
     stats = [
-        ("3", "Document Types"),
+        ("3", "Document types"),
         ("2", "Languages"),
-        ("24/7", "AI Assistant"),
-        ("PDF", "Instant Download"),
+        ("24/7", "AI assistant"),
+        ("PDF", "Instant download"),
     ]
-    for col, (big, small) in zip([t1, t2, t3, t4], stats):
+
+    for col, (number, label) in zip(st.columns(4), stats):
         with col:
-            st.markdown(
-                f'<div class="stat"><h3>{big}</h3><p>{small}</p></div>',
-                unsafe_allow_html=True
+            html(
+                f'<div class="stat"><div class="stat-num">{number}</div>'
+                f'<div class="stat-label">{label}</div></div>'
             )
 
-    st.markdown(
-        '<div class="section-title">Our Legal Documents | ہماری قانونی دستاویزات</div>',
-        unsafe_allow_html=True
-    )
+    section_title("Our Legal Documents | ہماری قانونی دستاویزات")
 
-    col1, col2, col3 = st.columns(3)
+    c1, c2, c3 = st.columns(3)
 
-    with col1:
-        st.markdown("""
-        <div class="doc-card">
-            <h3>🏠 Rent Agreement</h3>
-            <p>کرایہ نامہ</p>
-            <p>Prepare rental agreement drafts.</p>
-        </div>
-        """, unsafe_allow_html=True)
+    with c1:
+        card("🏠", "Rent Agreement", "Prepare rental agreement drafts.", "کرایہ نامہ")
+    with c2:
+        card("📄", "Affidavit", "Prepare affidavit drafts.", "حلف نامہ")
+    with c3:
+        card("⚖️", "Legal Notice", "Prepare legal notice drafts.", "قانونی نوٹس")
 
-    with col2:
-        st.markdown("""
-        <div class="doc-card">
-            <h3>📄 Affidavit</h3>
-            <p>حلف نامہ</p>
-            <p>Prepare affidavit drafts.</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with col3:
-        st.markdown("""
-        <div class="doc-card">
-            <h3>⚖️ Legal Notice</h3>
-            <p>قانونی نوٹس</p>
-            <p>Prepare legal notice drafts.</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    st.markdown(
-        '<div class="section-title">Start Here | یہاں سے شروع کریں</div>',
-        unsafe_allow_html=True
-    )
+    section_title("Start Here | یہاں سے شروع کریں")
 
     b1, b2, b3 = st.columns(3)
 
     with b1:
         st.button("📄 Create a Document", key="home_docs",
-                  on_click=go_to, args=("📄 Documents",),
-                  use_container_width=True)
+                  on_click=go_to, args=("📄 Documents",))
     with b2:
         st.button("🤖 Ask the AI Assistant", key="home_chat",
-                  on_click=go_to, args=("🤖 AI Assistant",),
-                  use_container_width=True)
+                  on_click=go_to, args=("🤖 AI Assistant",))
     with b3:
         st.button("📚 Read Legal Information", key="home_info",
-                  on_click=go_to, args=("📚 Legal Info",),
-                  use_container_width=True)
+                  on_click=go_to, args=("📚 Legal Info",))
 
-    st.markdown('<div class="section-title">How It Works</div>',
-                unsafe_allow_html=True)
+    section_title("How It Works")
 
     s1, s2, s3 = st.columns(3)
 
     with s1:
-        st.markdown(
-            '<div class="doc-card"><h3>1️⃣ Choose</h3>'
-            '<p>Select the document you need, in English or Urdu.</p></div>',
-            unsafe_allow_html=True)
+        card("1️⃣", "Choose", "Select the document you need, in English or Urdu.")
     with s2:
-        st.markdown(
-            '<div class="doc-card"><h3>2️⃣ Fill In</h3>'
-            '<p>Enter the details. Required fields are checked for you.</p></div>',
-            unsafe_allow_html=True)
+        card("2️⃣", "Fill in", "Enter the details. Required fields are checked for you.")
     with s3:
-        st.markdown(
-            '<div class="doc-card"><h3>3️⃣ Download</h3>'
-            '<p>Get a PDF draft, then have a lawyer review it.</p></div>',
-            unsafe_allow_html=True)
+        card("3️⃣", "Download", "Get a PDF draft, then have a lawyer review it.")
 
-    st.markdown('<div class="section-title">What You Can Do on Lexora AI</div>',
-                unsafe_allow_html=True)
+    section_title("What You Can Do on Lexora AI")
 
     f1, f2, f3 = st.columns(3)
 
     with f1:
-        st.markdown(
-            '<div class="doc-card"><h3>🤖 AI Assistant</h3>'
-            '<p>Ask questions in Urdu, Roman Urdu or English and get '
-            'clear, structured answers.</p></div>',
-            unsafe_allow_html=True)
+        card("🤖", "AI Assistant",
+             "Ask questions in Urdu, Roman Urdu or English and get clear, structured answers.")
     with f2:
-        st.markdown(
-            '<div class="doc-card"><h3>📚 Legal Information</h3>'
-            '<p>Simple guides to the Constitution, PPC, CrPC, CPC, '
-            'family laws and basic procedures.</p></div>',
-            unsafe_allow_html=True)
+        card("📚", "Legal Information",
+             "Simple guides to the Constitution, PPC, CrPC, CPC, family laws and basic procedures.")
     with f3:
-        st.markdown(
-            '<div class="doc-card"><h3>❓ FAQs</h3>'
-            '<p>Quick answers to common legal questions, with a '
-            'search box.</p></div>',
-            unsafe_allow_html=True)
+        card("❓", "FAQs",
+             "Quick answers to common legal questions, with a search box.")
 
     st.info(
         "First time here? Start with the Documents page, "
@@ -580,10 +706,7 @@ def page_home():
 # =====================================================
 def page_documents():
 
-    st.markdown(
-        '<div class="section-title">Create Your Legal Document</div>',
-        unsafe_allow_html=True
-    )
+    section_title("Create Your Legal Document")
 
     language = st.selectbox(
         "Select Language / زبان منتخب کریں",
@@ -611,6 +734,7 @@ def page_documents():
 
     details = []
     required_ok = False
+    button_label = "Generate"
 
     # ---------- RENT AGREEMENT ----------
     if is_rent:
@@ -650,12 +774,15 @@ def page_documents():
             start_date = st.date_input("Agreement Start Date")
             button_label = "Generate Rent Agreement"
 
+        rent_text = f"{rent} روپے" if urdu else f"{rent} PKR"
+        deposit_text = f"{deposit} روپے" if urdu else f"{deposit} PKR"
+
         details = [
             ("Landlord", "مالک مکان", landlord),
             ("Tenant", "کرایہ دار", tenant),
             ("Property Address", "جائیداد کا پتہ", address),
-            ("Monthly Rent", "ماہانہ کرایہ", f"{rent} PKR" if not urdu else f"{rent} روپے"),
-            ("Security Deposit", "ضمانتی رقم", f"{deposit} PKR" if not urdu else f"{deposit} روپے"),
+            ("Monthly Rent", "ماہانہ کرایہ", rent_text),
+            ("Security Deposit", "ضمانتی رقم", deposit_text),
             ("Payment Date", "کرایہ ادا کرنے کی تاریخ", payment or "Not specified"),
             ("Duration", "معاہدے کی مدت", duration),
             ("Start Date", "تاریخ آغاز", str(start_date)),
@@ -664,12 +791,15 @@ def page_documents():
             ("Landlord Signature", "مالک مکان کے دستخط", landlord_sign or "________________"),
             ("Tenant Signature", "کرایہ دار کے دستخط", tenant_sign or "________________"),
             ("First Witness", "پہلا گواہ", witness1 or "________________"),
-            ("Second Witness", "دوسرا گواہ", witness2 or "________________")
+            ("Second Witness", "دوسرا گواہ", witness2 or "________________"),
         ]
 
         required_ok = bool(
-            landlord.strip() and tenant.strip() and address.strip()
-            and duration.strip() and rent > 0
+            landlord.strip()
+            and tenant.strip()
+            and address.strip()
+            and duration.strip()
+            and rent > 0
         )
 
     # ---------- AFFIDAVIT ----------
@@ -703,12 +833,15 @@ def page_documents():
             ("Address", "پتہ", affidavit_address),
             ("Statement", "بیان", statement),
             ("Date", "تاریخ", str(affidavit_date)),
-            ("Applicant Signature", "درخواست گزار کے دستخط", applicant_sign or "________________")
+            ("Applicant Signature", "درخواست گزار کے دستخط", applicant_sign or "________________"),
         ]
 
         required_ok = bool(
-            applicant.strip() and father.strip() and cnic.strip()
-            and affidavit_address.strip() and statement.strip()
+            applicant.strip()
+            and father.strip()
+            and cnic.strip()
+            and affidavit_address.strip()
+            and statement.strip()
         )
 
     # ---------- LEGAL NOTICE ----------
@@ -739,6 +872,8 @@ def page_documents():
             sender_sign = st.text_input("Sender Signature")
             button_label = "Generate Legal Notice"
 
+        days_text = f"{reply_days} دن" if urdu else f"{reply_days} days"
+
         details = [
             ("Sender Name", "نوٹس بھیجنے والے کا نام", sender),
             ("Sender Address", "نوٹس بھیجنے والے کا پتہ", sender_address),
@@ -746,150 +881,167 @@ def page_documents():
             ("Receiver Address", "نوٹس وصول کرنے والے کا پتہ", receiver_address),
             ("Subject", "موضوع", subject),
             ("Notice Details", "نوٹس کی تفصیلات", notice_details),
-            ("Reply Period", "جواب دینے کی مدت", f"{reply_days} days" if not urdu else f"{reply_days} دن"),
+            ("Reply Period", "جواب دینے کی مدت", days_text),
             ("Notice Date", "نوٹس کی تاریخ", str(notice_date)),
-            ("Signature", "دستخط", sender_sign or "________________")
+            ("Signature", "دستخط", sender_sign or "________________"),
         ]
 
         required_ok = bool(
-            sender.strip() and sender_address.strip() and receiver.strip()
-            and receiver_address.strip() and subject.strip()
+            sender.strip()
+            and sender_address.strip()
+            and receiver.strip()
+            and receiver_address.strip()
+            and subject.strip()
             and notice_details.strip()
         )
-
-    is_notice = not is_rent and not is_affidavit
 
     # ---------- PDF GENERATION ----------
     st.divider()
 
-    if st.button(button_label, use_container_width=True):
+    if not st.button(button_label, key="generate_pdf", type="primary"):
+        return
 
-        if not required_ok:
-            st.error(
-                "تمام ضروری معلومات درج کریں۔"
-                if urdu else
-                "Please fill in all required fields."
+    if not required_ok:
+        st.error(
+            "تمام ضروری معلومات درج کریں۔"
+            if urdu else
+            "Please fill in all required fields."
+        )
+        return
+
+    try:
+        pdf = FPDF(format="A4")
+        pdf.set_margins(15, 15, 15)
+        pdf.set_auto_page_break(auto=True, margin=20)
+        pdf.add_page()
+
+        if urdu:
+
+            font_path = Path(__file__).parent / "NotoNastaliqUrdu-Regular.ttf"
+
+            if not font_path.exists():
+                st.error("NotoNastaliqUrdu-Regular.ttf file not found next to app.py.")
+                return
+
+            pdf.add_font("Noto", fname=str(font_path))
+
+            pdf.set_text_shaping(
+                use_shaping_engine=True,
+                direction="rtl",
+                script="arab",
+                language="urd"
             )
-            return
 
-        try:
-            pdf = FPDF(format="A4")
-            pdf.set_margins(15, 15, 15)
-            pdf.set_auto_page_break(auto=True, margin=20)
-            pdf.add_page()
+            if is_rent:
+                title = "کرایہ نامہ"
+                filename = "LexoraAI_Urdu_Rent_Agreement.pdf"
+            elif is_affidavit:
+                title = "حلف نامہ"
+                filename = "LexoraAI_Urdu_Affidavit.pdf"
+            else:
+                title = "قانونی نوٹس"
+                filename = "LexoraAI_Urdu_Legal_Notice.pdf"
 
-            if urdu:
+            pdf.set_font("Noto", size=18)
+            pdf.multi_cell(
+                180, 20, title,
+                align="R", wrapmode="CHAR",
+                new_x="LMARGIN", new_y="NEXT"
+            )
 
-                font_path = Path(__file__).parent / "NotoNastaliqUrdu-Regular.ttf"
+            pdf.set_draw_color(11, 107, 77)
+            pdf.line(15, pdf.get_y(), 195, pdf.get_y())
+            pdf.ln(5)
 
-                if not font_path.exists():
-                    st.error("NotoNastaliqUrdu-Regular.ttf file not found.")
-                    st.stop()
+            pdf.set_font("Noto", size=13)
 
-                pdf.add_font("Noto", fname=str(font_path))
-
-                pdf.set_text_shaping(
-                    use_shaping_engine=True,
-                    direction="rtl",
-                    script="arab",
-                    language="urd"
-                )
-
-                if is_rent:
-                    title = "کرایہ نامہ"
-                    filename = "LexoraAI_Urdu_Rent_Agreement.pdf"
-                elif is_affidavit:
-                    title = "حلف نامہ"
-                    filename = "LexoraAI_Urdu_Affidavit.pdf"
-                else:
-                    title = "قانونی نوٹس"
-                    filename = "LexoraAI_Urdu_Legal_Notice.pdf"
-
-                pdf.set_font("Noto", size=18)
-                pdf.multi_cell(180, 20, title, align="R", wrapmode="CHAR",
-                               new_x="LMARGIN", new_y="NEXT")
-
-                pdf.ln(5)
-                pdf.set_font("Noto", size=13)
-
-                for english_label, urdu_label, value in details:
-                    pdf.multi_cell(180, 20, f"{urdu_label}: {value}",
-                                   align="R", wrapmode="CHAR",
-                                   new_x="LMARGIN", new_y="NEXT")
-                    pdf.ln(2)
-
-                pdf.ln(5)
+            for english_label, urdu_label, value in details:
                 pdf.multi_cell(
-                    180, 20,
-                    "اہم نوٹ: یہ صرف ابتدائی مسودہ ہے۔ "
-                    "دستخط یا استعمال سے پہلے پاکستانی وکیل سے "
-                    "اس کا جائزہ ضرور کروائیں۔",
+                    180, 20, f"{urdu_label}: {value}",
                     align="R", wrapmode="CHAR",
                     new_x="LMARGIN", new_y="NEXT"
                 )
+                pdf.ln(2)
 
-                download_label = "اردو PDF ڈاؤن لوڈ کریں"
+            pdf.ln(5)
+            pdf.multi_cell(
+                180, 20,
+                "اہم نوٹ: یہ صرف ابتدائی مسودہ ہے۔ "
+                "دستخط یا استعمال سے پہلے پاکستانی وکیل سے "
+                "اس کا جائزہ ضرور کروائیں۔",
+                align="R", wrapmode="CHAR",
+                new_x="LMARGIN", new_y="NEXT"
+            )
 
+            download_label = "اردو PDF ڈاؤن لوڈ کریں"
+
+        else:
+
+            if is_rent:
+                title = "RENT AGREEMENT"
+                filename = "LexoraAI_English_Rent_Agreement.pdf"
+            elif is_affidavit:
+                title = "AFFIDAVIT"
+                filename = "LexoraAI_English_Affidavit.pdf"
             else:
+                title = "LEGAL NOTICE"
+                filename = "LexoraAI_English_Legal_Notice.pdf"
 
-                if is_rent:
-                    title = "RENT AGREEMENT"
-                    filename = "LexoraAI_English_Rent_Agreement.pdf"
-                elif is_affidavit:
-                    title = "AFFIDAVIT"
-                    filename = "LexoraAI_English_Affidavit.pdf"
-                else:
-                    title = "LEGAL NOTICE"
-                    filename = "LexoraAI_English_Legal_Notice.pdf"
+            pdf.set_font("Helvetica", "B", 18)
+            pdf.multi_cell(
+                180, 12, title,
+                align="C",
+                new_x="LMARGIN", new_y="NEXT"
+            )
 
-                pdf.set_font("Helvetica", "B", 18)
-                pdf.multi_cell(180, 12, title, align="C",
-                               new_x="LMARGIN", new_y="NEXT")
+            pdf.set_draw_color(11, 107, 77)
+            pdf.line(15, pdf.get_y(), 195, pdf.get_y())
+            pdf.ln(5)
 
-                pdf.ln(5)
+            for english_label, urdu_label, value in details:
 
-                for english_label, urdu_label, value in details:
-
-                    pdf.set_font("Helvetica", "B", 11)
-                    pdf.multi_cell(180, 7, english_label + ":",
-                                   new_x="LMARGIN", new_y="NEXT")
-
-                    pdf.set_font("Helvetica", size=11)
-                    pdf.multi_cell(180, 7, str(value),
-                                   new_x="LMARGIN", new_y="NEXT")
-
-                    pdf.ln(2)
-
-                pdf.ln(5)
-                pdf.set_font("Helvetica", size=10)
-
+                pdf.set_font("Helvetica", "B", 11)
                 pdf.multi_cell(
-                    180, 7,
-                    "Important: This is a preliminary draft only. "
-                    "A qualified Pakistani lawyer should review "
-                    "this document before signing or use.",
+                    180, 7, latin(english_label) + ":",
                     new_x="LMARGIN", new_y="NEXT"
                 )
 
-                download_label = "Download English PDF"
+                pdf.set_font("Helvetica", size=11)
+                pdf.multi_cell(
+                    180, 7, latin(value),
+                    new_x="LMARGIN", new_y="NEXT"
+                )
 
-            pdf_data = bytes(pdf.output())
+                pdf.ln(2)
 
-            st.success(
-                "PDF کامیابی سے تیار ہوگئی!" if urdu
-                else "PDF generated successfully!"
+            pdf.ln(5)
+            pdf.set_font("Helvetica", size=10)
+            pdf.multi_cell(
+                180, 7,
+                "Important: This is a preliminary draft only. "
+                "A qualified Pakistani lawyer should review "
+                "this document before signing or use.",
+                new_x="LMARGIN", new_y="NEXT"
             )
 
-            st.download_button(
-                label=download_label,
-                data=pdf_data,
-                file_name=filename,
-                mime="application/pdf",
-                use_container_width=True
-            )
+            download_label = "Download English PDF"
 
-        except Exception as error:
-            st.error(f"PDF Error: {error}")
+        pdf_data = bytes(pdf.output())
+
+        st.success(
+            "PDF کامیابی سے تیار ہوگئی!" if urdu
+            else "PDF generated successfully!"
+        )
+
+        st.download_button(
+            label=download_label,
+            data=pdf_data,
+            file_name=filename,
+            mime="application/pdf"
+        )
+
+    except Exception as error:
+        st.error(f"PDF Error: {error}")
 
 
 # =====================================================
@@ -903,18 +1055,18 @@ def page_footer():
         "by a qualified Pakistani lawyer before signing or use."
     )
 
-    st.markdown("""
+    html("""
     <div class="footer">
-        <h3>⚖️ Lexora AI</h3>
-        <p>Pakistan Legal Document Generator</p>
-        <p>English | اردو</p>
-        <p>University Project - 2026</p>
+        <div class="footer-title">⚖️ Lexora AI</div>
+        <div class="footer-text">Pakistan Legal Document Generator</div>
+        <div class="footer-text">English | اردو</div>
+        <div class="footer-text">University Project - 2026</div>
     </div>
-    """, unsafe_allow_html=True)
+    """)
 
 
 # =====================================================
-# LEGAL INFORMATION
+# LEGAL INFORMATION (general guidance only)
 # =====================================================
 LEGAL_SOURCE_NOTE = (
     "General information only. Laws are amended from time to time. "
@@ -1056,10 +1208,7 @@ LEGAL_TOPICS = [
 
 def page_legal_info():
 
-    st.markdown(
-        '<div class="section-title">📚 Pakistani Law Information</div>',
-        unsafe_allow_html=True
-    )
+    section_title("📚 Pakistani Law Information")
 
     st.caption(LEGAL_SOURCE_NOTE)
 
@@ -1098,58 +1247,77 @@ def page_legal_info():
 # FAQ
 # =====================================================
 FAQS = [
-    ("What is a legal notice?",
-     "A legal notice is a formal written message that informs another person "
-     "of a claim, demand or intention to take legal action, usually giving "
-     "a period of time to respond. It is normally sent by registered post or "
-     "courier so that there is proof of delivery."),
-    ("What is an affidavit?",
-     "An affidavit is a written statement of facts made on oath. It is "
-     "normally attested by an Oath Commissioner or Notary Public. The exact "
-     "requirement depends on where it will be used."),
-    ("What is a rent agreement and what should it include?",
-     "A rent agreement records the terms between landlord and tenant. "
-     "It usually includes both names, the property address, monthly rent, "
-     "security deposit, duration, payment date, maintenance duties, "
-     "termination conditions and witness details. Stamp paper rules differ "
-     "by province, so check them locally."),
-    ("What is an FIR?",
-     "FIR stands for First Information Report. It is the first written "
-     "record made by the police about a cognizable offence, under section 154 "
-     "of the Code of Criminal Procedure. You are entitled to a copy."),
-    ("What is bail?",
-     "Bail is the temporary release of an accused person while the case is "
-     "pending, usually on conditions such as a surety. Whether bail is granted "
-     "is decided by the court based on the facts of the case."),
-    ("How do I write an application?",
-     "A simple application has: the date, the address of the person or office "
-     "you are writing to, a clear subject line, a respectful greeting, a short "
-     "body that explains the problem and your request, a closing line and your "
-     "name, address and contact details."),
-    ("What is Khula?",
-     "Khula is a way for a wife to seek dissolution of marriage through the "
-     "family court. The Family Courts Act, 1964 and the Dissolution of Muslim "
-     "Marriages Act, 1939 are among the laws connected with such cases. "
-     "Please consult a family lawyer for your situation."),
-    ("Can I use a document from Lexora AI directly in court?",
-     "No. Lexora AI creates preliminary drafts only. Have every document "
-     "reviewed by a qualified Pakistani lawyer before you sign or use it."),
-    ("Does Lexora AI give legal advice?",
-     "No. It gives general information and drafts. It is not a lawyer and "
-     "cannot replace professional legal advice."),
-    ("Can I get my document in Urdu?",
-     "Yes. Choose Urdu on the Documents page and the PDF will be created in Urdu."),
-    ("Which languages can I use with the AI Assistant?",
-     "You can write in English, Urdu or Roman Urdu."),
+    (
+        "What is a legal notice?",
+        "A legal notice is a formal written message that informs another person "
+        "of a claim, demand or intention to take legal action, usually giving "
+        "a period of time to respond. It is normally sent by registered post or "
+        "courier so that there is proof of delivery."
+    ),
+    (
+        "What is an affidavit?",
+        "An affidavit is a written statement of facts made on oath. It is "
+        "normally attested by an Oath Commissioner or Notary Public. The exact "
+        "requirement depends on where it will be used."
+    ),
+    (
+        "What is a rent agreement and what should it include?",
+        "A rent agreement records the terms between landlord and tenant. "
+        "It usually includes both names, the property address, monthly rent, "
+        "security deposit, duration, payment date, maintenance duties, "
+        "termination conditions and witness details. Stamp paper rules differ "
+        "by province, so check them locally."
+    ),
+    (
+        "What is an FIR?",
+        "FIR stands for First Information Report. It is the first written "
+        "record made by the police about a cognizable offence, under section 154 "
+        "of the Code of Criminal Procedure. You are entitled to a copy."
+    ),
+    (
+        "What is bail?",
+        "Bail is the temporary release of an accused person while the case is "
+        "pending, usually on conditions such as a surety. Whether bail is granted "
+        "is decided by the court based on the facts of the case."
+    ),
+    (
+        "How do I write an application?",
+        "A simple application has: the date, the address of the person or office "
+        "you are writing to, a clear subject line, a respectful greeting, a short "
+        "body that explains the problem and your request, a closing line and your "
+        "name, address and contact details."
+    ),
+    (
+        "What is Khula?",
+        "Khula is a way for a wife to seek dissolution of marriage through the "
+        "family court. The Family Courts Act, 1964 and the Dissolution of Muslim "
+        "Marriages Act, 1939 are among the laws connected with such cases. "
+        "Please consult a family lawyer for your situation."
+    ),
+    (
+        "Can I use a document from Lexora AI directly in court?",
+        "No. Lexora AI creates preliminary drafts only. Have every document "
+        "reviewed by a qualified Pakistani lawyer before you sign or use it."
+    ),
+    (
+        "Does Lexora AI give legal advice?",
+        "No. It gives general information and drafts. It is not a lawyer and "
+        "cannot replace professional legal advice."
+    ),
+    (
+        "Can I get my document in Urdu?",
+        "Yes. Choose Urdu on the Documents page and the PDF will be created in Urdu."
+    ),
+    (
+        "Which languages can I use with the AI Assistant?",
+        "You can write in English, Urdu or Roman Urdu."
+    ),
 ]
 
 
 def page_faq():
 
-    st.markdown(
-        '<div class="section-title">❓ Frequently Asked Legal Questions</div>',
-        unsafe_allow_html=True
-    )
+    section_title("❓ Frequently Asked Legal Questions")
 
     query = st.text_input(
         "Search FAQs",
@@ -1172,4 +1340,323 @@ def page_faq():
     if shown == 0:
         st.warning(
             "No FAQ matched your search. "
-            "Try th
+            "Try the AI Assistant for a detailed answer."
+        )
+
+
+# =====================================================
+# ABOUT
+# =====================================================
+def page_about():
+
+    section_title("ℹ️ About Lexora AI")
+
+    info_card(
+        "Our Purpose",
+        "Lexora AI is a Pakistan-focused legal document drafting application "
+        "designed to help users prepare preliminary document drafts in English "
+        "and Urdu, understand basic legal terms, and find general legal "
+        "information in one place."
+    )
+
+    info_card(
+        "What It Offers",
+        "• Legal document drafts with PDF download<br>"
+        "• An AI assistant that understands English, Urdu and Roman Urdu<br>"
+        "• Simple guides to Pakistani laws<br>"
+        "• FAQs and search"
+    )
+
+    info_card(
+        "Important",
+        "AI-generated information is not a substitute for professional legal "
+        "advice. Always consult a qualified Pakistani lawyer for important "
+        "legal decisions."
+    )
+
+
+# =====================================================
+# AI ASSISTANT (Groq API)
+# =====================================================
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODEL = "openai/gpt-oss-120b"
+
+SYSTEM_PROMPT = """
+You are Lexora AI, a helpful assistant for Pakistani legal documents and basic legal information.
+
+LANGUAGE
+- Reply in the same language the user writes in: English, Urdu (اردو) or Roman Urdu.
+- Use simple words. Explain legal terms in plain language.
+
+PAKISTANI LEGAL TERMS YOU UNDERSTAND
+FIR, bail, challan, nikah nama, talaq, khula, haq mehr, iqrarnama, mukhtar nama (power of attorney),
+vakalatnama, hiba nama, registry, intiqal, fard, stay order, plaint (daawa), written statement,
+decree, appeal, revision, oath commissioner, stamp paper, legal notice, affidavit (halaf nama).
+
+ANSWER FORMAT
+Use short headings and bullet points:
+- **Short answer**
+- **Key points**
+- **What you can do next**
+- **Please verify** (one line saying what a lawyer should confirm)
+
+STRICT RULES
+1. Never invent laws, sections, articles, citations or judgments.
+2. Mention a section or article number only if you are highly certain. If you are not sure, describe the law in general words and say it must be verified on pakistancode.gov.pk or with a lawyer.
+3. If you do not know, say so clearly.
+4. You are not a lawyer. Do not give a final legal opinion or promise an outcome.
+5. For serious matters (arrest, criminal cases, property disputes, custody, large money), advise consulting a qualified Pakistani lawyer.
+6. Keep answers relevant to Pakistan unless the user asks otherwise.
+"""
+
+
+def get_lexora_answer(messages):
+
+    response = None
+
+    try:
+
+        api_key = st.secrets["GROQ_API_KEY"]
+
+        response = requests.post(
+            GROQ_API_URL,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            },
+            json={
+                "model": GROQ_MODEL,
+                "messages": messages,
+                "temperature": 0.3,
+                "max_tokens": 1500
+            },
+            timeout=90
+        )
+
+        response.raise_for_status()
+
+        result = response.json()
+        answer = result["choices"][0]["message"]["content"]
+
+        if not answer or not answer.strip():
+            return None, "AI response empty hai. Dobara try karein."
+
+        return answer.strip(), None
+
+    except KeyError:
+        return None, "GROQ_API_KEY Secrets mein available nahi hai."
+
+    except requests.exceptions.Timeout:
+        return None, "Request timeout. Internet check karke dobara try karein."
+
+    except requests.exceptions.HTTPError:
+
+        try:
+            error_message = response.json()["error"]["message"]
+        except Exception:
+            error_message = response.text[:500]
+
+        return None, f"Groq API Error: {error_message}"
+
+    except requests.exceptions.RequestException as error:
+        return None, f"Connection error: {error}"
+
+    except Exception as error:
+        return None, f"Unexpected error: {error}"
+
+
+def chat_as_text(chat):
+
+    lines = []
+
+    for message in chat:
+        who = "You" if message["role"] == "user" else "Lexora AI"
+        lines.append(f"{who}:\n{message['content']}\n")
+
+    lines.append(
+        "Disclaimer: AI-generated information is not a substitute "
+        "for professional legal advice."
+    )
+
+    return "\n".join(lines)
+
+
+def start_new_chat():
+
+    current = st.session_state.get("lexora_chat", [])
+
+    if current:
+
+        title = current[0]["content"].strip().replace("\n", " ")[:40]
+
+        st.session_state.setdefault("lexora_archive", []).append({
+            "title": title or "Chat",
+            "messages": list(current)
+        })
+
+    st.session_state.lexora_chat = []
+    st.session_state.lexora_pending = None
+
+
+def load_old_chat(index):
+
+    archive = st.session_state.get("lexora_archive", [])
+
+    if 0 <= index < len(archive):
+        st.session_state.lexora_chat = list(archive[index]["messages"])
+        st.session_state.lexora_pending = None
+
+
+def page_chat():
+
+    if "lexora_chat" not in st.session_state:
+        st.session_state.lexora_chat = []
+
+    if "lexora_pending" not in st.session_state:
+        st.session_state.lexora_pending = None
+
+    html("""
+    <div class="chat-header">
+        <div class="chat-title">⚖️ Lexora AI Assistant</div>
+        <div class="chat-sub">Your Intelligent Pakistani Legal Document Assistant</div>
+    </div>
+    """)
+
+    if not st.session_state.lexora_chat:
+        html("""
+        <div class="chat-info">
+            <div class="chat-info-title">👋 Welcome to Lexora AI!</div>
+            <div class="chat-info-text">Ask questions about Pakistani legal documents, agreements, contracts and legal notices.</div>
+            <div class="chat-info-text">You can communicate in Urdu, Roman Urdu or English.</div>
+        </div>
+        """)
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.button("➕ New Chat", key="chat_new", on_click=start_new_chat)
+
+    with col2:
+        if st.button("🗑️ Clear Chat", key="chat_clear"):
+            st.session_state.lexora_chat = []
+            st.session_state.lexora_pending = None
+            st.rerun()
+
+    if st.session_state.lexora_chat:
+        st.download_button(
+            "⬇️ Download This Chat",
+            data=chat_as_text(st.session_state.lexora_chat),
+            file_name="LexoraAI_Chat.txt",
+            mime="text/plain"
+        )
+
+    archive = st.session_state.get("lexora_archive", [])
+
+    if archive:
+
+        with st.expander(f"🕘 Previous chats ({len(archive)})"):
+
+            for index, item in enumerate(archive):
+                st.button(
+                    item["title"],
+                    key=f"chat_old_{index}",
+                    on_click=load_old_chat,
+                    args=(index,)
+                )
+
+    if not st.session_state.lexora_chat:
+
+        st.markdown("**Try asking:**")
+
+        suggestions = [
+            "What is a legal notice?",
+            "Rent agreement kya hota hai?",
+            "How to write an application?",
+        ]
+
+        cols = st.columns(3)
+
+        for index, suggestion in enumerate(suggestions):
+
+            with cols[index]:
+
+                if st.button(suggestion, key=f"lexora_suggestion_{index}"):
+                    st.session_state.lexora_pending = suggestion
+                    st.rerun()
+
+    for message in st.session_state.lexora_chat:
+
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+    question = st.chat_input("Type your legal question here...")
+
+    if question and question.strip():
+        st.session_state.lexora_pending = question.strip()
+        st.rerun()
+
+    if st.session_state.lexora_pending:
+
+        current_question = st.session_state.lexora_pending
+        st.session_state.lexora_pending = None
+
+        with st.chat_message("user"):
+            st.markdown(current_question)
+
+        history = st.session_state.lexora_chat[-10:]
+
+        messages = (
+            [{"role": "system", "content": SYSTEM_PROMPT}]
+            + history
+            + [{"role": "user", "content": current_question}]
+        )
+
+        with st.chat_message("assistant"):
+
+            with st.spinner("Lexora is thinking..."):
+                answer, error = get_lexora_answer(messages)
+
+            if error:
+                st.error(error)
+
+            else:
+                st.markdown(answer)
+
+                st.session_state.lexora_chat.append(
+                    {"role": "user", "content": current_question}
+                )
+                st.session_state.lexora_chat.append(
+                    {"role": "assistant", "content": answer}
+                )
+
+
+# =====================================================
+# NAVIGATION AND PAGE ROUTING
+# =====================================================
+html('<div class="brand"><span>⚖️ Lexora AI</span></div>')
+
+render_nav()
+
+st.divider()
+
+current_page = st.session_state.nav_page
+
+if current_page == "🏠 Home":
+    page_home()
+
+elif current_page == "📄 Documents":
+    page_documents()
+
+elif current_page == "🤖 AI Assistant":
+    page_chat()
+
+elif current_page == "📚 Legal Info":
+    page_legal_info()
+
+elif current_page == "❓ FAQ":
+    page_faq()
+
+else:
+    page_about()
+
+page_footer()
