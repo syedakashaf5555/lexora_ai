@@ -436,7 +436,7 @@ def page_home():
          'Have them reviewed by a qualified Pakistani lawyer before signing or use.</div>')
 
 # =========================================================
-# PDF DOCUMENTS - CHANGE 1 : PREMIUM build_pdf
+# PDF DOCUMENTS - PREMIUM build_pdf (Urdu NEW + English SAME)
 # =========================================================
 DOC_TITLES_UR = {
     "Rent Agreement": "کرایہ نامہ",
@@ -472,94 +472,127 @@ def build_pdf(details, language, document_type):
     ref = f"LX-{PDF_CODES[document_type]}-{date.today().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
     ns_values = ("Not specified", "درج نہیں")
 
-    # ---------- URDU PREMIUM PDF ----------
+    # ---------- URDU PREMIUM PDF - NEW CHANGING ----------
     if urdu:
         font_path = Path(__file__).resolve().parent / "NotoNastaliqUrdu-Regular.ttf"
         if not font_path.is_file():
             raise FileNotFoundError("Urdu font missing. Place NotoNastaliqUrdu-Regular.ttf in the same folder as app.py.")
         pdf = FPDF(format="A4")
-        pdf.set_margins(18, 34, 18)
-        pdf.set_auto_page_break(auto=True, margin=22)
+        pdf.set_margins(18, 28, 18)
+        pdf.set_auto_page_break(auto=True, margin=25)
         pdf.add_font("Noto", fname=str(font_path))
         if not hasattr(pdf, "set_text_shaping"):
-            raise RuntimeError("Urdu shaping is unavailable. Install fpdf2 and uharfbuzz (see requirements.txt).")
+            raise RuntimeError("Urdu shaping is unavailable. Install fpdf2 and uharfbuzz.")
         try:
             pdf.set_text_shaping(use_shaping_engine=True, direction="rtl", script="arab", language="urd")
         except Exception as exc:
             raise RuntimeError("Urdu shaping could not start. Check fpdf2, uharfbuzz and the Urdu font.") from exc
 
-        # Header / Footer
         def ur_header():
-            pdf.set_font("Noto", size=11)
-            pdf.set_text_color(100, 110, 125)
-            pdf.cell(174, 8, "لیکsورا اے آئی  |  Lexora AI", align="R", new_x="LMARGIN", new_y="NEXT")
-            pdf.set_font("Noto", size=9)
-            pdf.cell(174, 7, f"حوالہ نمبر: {ref}  |  تاریخ: {today}", align="R", new_x="LMARGIN", new_y="NEXT")
+            pdf.set_fill_color(250, 248, 240)
+            pdf.rect(0, 0, 210, 297, style="F")
             pdf.set_draw_color(198, 164, 91)
-            pdf.set_line_width(0.8)
-            pdf.line(18, pdf.get_y()+1, 192, pdf.get_y()+1)
-            pdf.ln(4)
+            pdf.set_line_width(0.7)
+            pdf.rect(9, 9, 192, 279)
+            pdf.set_line_width(1.2)
+            pdf.line(18, 19, 192, 19)
+            pdf.set_draw_color(225, 210, 175)
+            pdf.set_line_width(0.4)
+            pdf.line(18, 23, 192, 23)
+
         def ur_footer():
-            pdf.set_y(-18)
-            pdf.set_font("Noto", size=8)
-            pdf.set_text_color(120, 130, 145)
-            pdf.cell(174, 6, "یہ صرف ابتدائی مسودہ ہے - دستخط سے پہلے وکیل سے جائزہ کروائیں", align="C", new_x="LMARGIN", new_y="NEXT")
-            pdf.cell(174, 6, f"صفحہ {pdf.page_no()}", align="C")
+            pdf.set_draw_color(198, 164, 91)
+            pdf.set_line_width(0.5)
+            pdf.line(18, 278, 192, 278)
+            pdf.set_y(280)
+            pdf.set_font("Noto", size=7)
+            pdf.set_text_color(105, 110, 120)
+            pdf.cell(174, 5, f"صفحہ نمبر: {pdf.page_no()}", align="C")
+
         pdf.header = ur_header
         pdf.footer = ur_footer
         pdf.add_page()
+        pdf.ln(5)
         pdf.set_text_color(20, 36, 58)
-        pdf.set_font("Noto", size=22)
-        pdf.multi_cell(174, 20, DOC_TITLES_UR[document_type], align="C", new_x="LMARGIN", new_y="NEXT")
-        pdf.set_font("Noto", size=11)
-        pdf.set_text_color(90, 100, 115)
-        pdf.multi_cell(174, 13, "ابتدائی قانونی مسودہ  |  پاکستان", align="C", new_x="LMARGIN", new_y="NEXT")
-        pdf.ln(3)
+        pdf.set_font("Noto", size=23)
+        pdf.multi_cell(174, 19, DOC_TITLES_UR[document_type], align="C", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Noto", size=10)
+        pdf.set_text_color(145, 119, 65)
+        pdf.multi_cell(174, 10, "پاکستان کے لیے ابتدائی قانونی مسودہ", align="C", new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(2)
+        pdf.set_draw_color(198, 164, 91)
+        pdf.set_line_width(1)
+        pdf.line(55, pdf.get_y(), 155, pdf.get_y())
+        pdf.ln(7)
+        pdf.set_fill_color(22, 34, 53)
+        pdf.set_text_color(255, 255, 255)
+        pdf.set_font("Noto", size=12)
+        pdf.multi_cell(174, 12, "دستاویز کی معلومات", align="R", fill=True, new_x="LMARGIN", new_y="NEXT")
+        pdf.set_fill_color(255, 253, 246)
+        pdf.set_draw_color(225, 210, 175)
+        pdf.set_text_color(55, 65, 80)
+        pdf.set_font("Noto", size=9)
+        metadata = [
+            ("حوالہ نمبر", ref),
+            ("تاریخ اجرا", today),
+            ("دستاویز کی قسم", DOC_TITLES_UR[document_type]),
+            ("زبان", "اردو"),
+            ("حیثیت", "ابتدائی مسودہ"),
+        ]
+        for label, value in metadata:
+            pdf.multi_cell(174, 10, f"{label}: {value}", border="B", fill=True, align="R", padding=2, new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(7)
 
         def ur_section(title):
+            if pdf.get_y() > 250:
+                pdf.add_page()
             pdf.ln(3)
             pdf.set_fill_color(22, 34, 53)
             pdf.set_text_color(255, 255, 255)
             pdf.set_font("Noto", size=13)
-            pdf.multi_cell(174, 14, title, align="R", fill=True, new_x="LMARGIN", new_y="NEXT")
-            pdf.set_text_color(20, 36, 58)
-            pdf.ln(2)
+            pdf.multi_cell(174, 13, title, align="R", fill=True, padding=2, new_x="LMARGIN", new_y="NEXT")
+            pdf.ln(3)
 
         def ur_row(ur_label, value):
+            if pdf.get_y() > 250:
+                pdf.add_page()
             if not value or value in ns_values:
                 value = "درج نہیں"
-            pdf.set_font("Noto", size=12)
-            pdf.set_text_color(20, 36, 58)
-            txt = f"{ur_label}: {value}"
-            pdf.multi_cell(174, 15, txt, align="R", new_x="LMARGIN", new_y="NEXT")
-            pdf.ln(1)
+            pdf.set_text_color(145, 119, 65)
+            pdf.set_font("Noto", size=10)
+            pdf.multi_cell(174, 10, ur_label, align="R", new_x="LMARGIN", new_y="NEXT")
+            pdf.set_fill_color(255, 253, 246)
+            pdf.set_draw_color(225, 210, 175)
+            pdf.set_text_color(35, 47, 62)
+            pdf.set_font("Noto", size=11)
+            pdf.multi_cell(174, 12, str(value), border="B", fill=True, align="R", padding=2, new_x="LMARGIN", new_y="NEXT")
+            pdf.ln(3)
 
-        # Content by type
         if document_type == "Rent Agreement":
             ur_section("فریقین کی تفصیلات")
-            ur_row("مالک مکان", v("Landlord"))
-            ur_row("کرایہ دار", v("Tenant"))
+            ur_row("مالک مکان کا نام", v("Landlord"))
+            ur_row("کرایہ دار کا نام", v("Tenant"))
             ur_section("جائیداد اور کرایہ کی تفصیلات")
-            ur_row("جائیداد کا پتہ", v("Property Address"))
+            ur_row("جائیداد کا مکمل پتہ", v("Property Address"))
             ur_row("ماہانہ کرایہ", v("Monthly Rent"))
             ur_row("ضمانتی رقم", v("Security Deposit"))
             ur_row("کرایہ ادا کرنے کی تاریخ", v("Payment Date"))
             ur_row("معاہدے کی مدت", v("Duration"))
-            ur_row("تاریخ آغاز", v("Start Date"))
+            ur_row("معاہدے کی تاریخ آغاز", v("Start Date"))
             ur_section("شرائط و ضوابط")
-            ur_row("مرمت اور دیکھ بھال", v("Maintenance"))
+            ur_row("مرمت اور دیکھ بھال کی ذمہ داری", v("Maintenance"))
             ur_row("معاہدہ ختم کرنے کی شرائط", v("Termination Conditions"))
-            ur_section("دستخط و گواہان")
+            ur_section("دستخط اور گواہان")
             ur_row("مالک مکان کے دستخط", v("Landlord Signature"))
             ur_row("کرایہ دار کے دستخط", v("Tenant Signature"))
-            ur_row("پہلا گواہ", v("First Witness"))
-            ur_row("دوسرا گواہ", v("Second Witness"))
+            ur_row("پہلے گواہ کا نام", v("First Witness"))
+            ur_row("دوسرے گواہ کا نام", v("Second Witness"))
         elif document_type == "Affidavit":
             ur_section("درخواست گزار کی تفصیلات")
             ur_row("درخواست گزار کا نام", v("Applicant Name"))
             ur_row("والد کا نام", v("Father's Name"))
             ur_row("شناختی کارڈ نمبر", v("CNIC Number"))
-            ur_row("پتہ", v("Address"))
+            ur_row("مکمل پتہ", v("Address"))
             ur_section("بیان حلفی")
             ur_row("بیان", v("Statement"))
             ur_row("تاریخ", v("Date"))
@@ -571,21 +604,29 @@ def build_pdf(details, language, document_type):
             ur_row("نوٹس بھیجنے والے کا پتہ", v("Sender Address"))
             ur_row("نوٹس وصول کرنے والے کا نام", v("Receiver Name"))
             ur_row("نوٹس وصول کرنے والے کا پتہ", v("Receiver Address"))
-            ur_section("نوٹس کی تفصیلات")
+            ur_section("قانونی نوٹس کی تفصیلات")
             ur_row("موضوع", v("Subject"))
-            ur_row("نوٹس کی تفصیلات", v("Notice Details"))
+            ur_row("نوٹس کی مکمل تفصیلات", v("Notice Details"))
             ur_row("جواب دینے کی مدت", v("Reply Period"))
             ur_row("نوٹس کی تاریخ", v("Notice Date"))
             ur_section("دستخط")
             ur_row("دستخط", v("Signature"))
 
+        if pdf.get_y() > 245:
+            pdf.add_page()
         pdf.ln(5)
         pdf.set_draw_color(198, 164, 91)
+        pdf.set_line_width(0.8)
         pdf.line(18, pdf.get_y(), 192, pdf.get_y())
-        pdf.ln(4)
-        pdf.set_font("Noto", size=11)
-        pdf.set_text_color(90, 100, 115)
-        pdf.multi_cell(174, 15, "اہم نوٹ: یہ صرف ابتدائی مسودہ ہے۔ دستخط یا استعمال سے پہلے پاکستانی وکیل سے اس کا جائزہ ضرور کروائیں۔", align="R", new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(5)
+        pdf.set_fill_color(245, 240, 225)
+        pdf.set_text_color(75, 80, 90)
+        pdf.set_font("Noto", size=9)
+        pdf.multi_cell(174, 12, "اہم قانونی نوٹ: یہ دستاویز صرف ایک ابتدائی مسودہ ہے۔ دستخط کرنے یا استعمال کرنے سے پہلے کسی مستند پاکستانی وکیل سے اس کا جائزہ ضرور کروائیں۔", align="R", fill=True, padding=3, new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(8)
+        pdf.set_text_color(20, 36, 58)
+        pdf.set_font("Noto", size=15)
+        pdf.cell(174, 12, "Lexora AI", align="C")
         filename = f"LexoraAI_Urdu_{document_type.replace(' ', '_')}.pdf"
         label = "اردو PDF ڈاؤن لوڈ کریں"
         return bytes(pdf.output()), filename, label
