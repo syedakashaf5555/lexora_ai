@@ -436,7 +436,7 @@ def page_home():
          'Have them reviewed by a qualified Pakistani lawyer before signing or use.</div>')
 
 # =========================================================
-# PDF DOCUMENTS - PREMIUM build_pdf (Urdu NEW + English SAME)
+# PDF DOCUMENTS - PREMIUM build_pdf (Urdu COVER PAGE + English SAME)
 # =========================================================
 DOC_TITLES_UR = {
     "Rent Agreement": "کرایہ نامہ",
@@ -472,101 +472,146 @@ def build_pdf(details, language, document_type):
     ref = f"LX-{PDF_CODES[document_type]}-{date.today().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
     ns_values = ("Not specified", "درج نہیں")
 
-    # ---------- URDU PREMIUM PDF - NEW CHANGING ----------
+    # ---------- URDU PDF - ENGLISH SAMPLE STYLE / COVER PAGE ----------
     if urdu:
         font_path = Path(__file__).resolve().parent / "NotoNastaliqUrdu-Regular.ttf"
         if not font_path.is_file():
-            raise FileNotFoundError("Urdu font missing. Place NotoNastaliqUrdu-Regular.ttf in the same folder as app.py.")
+            raise FileNotFoundError(
+                "Urdu font missing. Place NotoNastaliqUrdu-Regular.ttf "
+                "in the same folder as app.py."
+            )
         pdf = FPDF(format="A4")
         pdf.set_margins(18, 28, 18)
         pdf.set_auto_page_break(auto=True, margin=25)
         pdf.add_font("Noto", fname=str(font_path))
         if not hasattr(pdf, "set_text_shaping"):
-            raise RuntimeError("Urdu shaping is unavailable. Install fpdf2 and uharfbuzz.")
+            raise RuntimeError("Urdu shaping unavailable. Install fpdf2 and uharfbuzz.")
         try:
             pdf.set_text_shaping(use_shaping_engine=True, direction="rtl", script="arab", language="urd")
         except Exception as exc:
-            raise RuntimeError("Urdu shaping could not start. Check fpdf2, uharfbuzz and the Urdu font.") from exc
+            raise RuntimeError("Urdu shaping could not start. Check fpdf2, uharfbuzz and font.") from exc
+
+        NAVY = (14, 30, 50)
+        GOLD = (198, 164, 91)
+        CREAM = (250, 248, 240)
+        WHITE = (255, 255, 255)
+        TEXT = (35, 47, 62)
+        MUTED = (110, 115, 125)
+
+        def draw_border():
+            pdf.set_draw_color(*GOLD)
+            pdf.set_line_width(0.8)
+            pdf.rect(9, 9, 192, 279)
 
         def ur_header():
-            pdf.set_fill_color(250, 248, 240)
+            pdf.set_fill_color(*CREAM)
             pdf.rect(0, 0, 210, 297, style="F")
-            pdf.set_draw_color(198, 164, 91)
-            pdf.set_line_width(0.7)
-            pdf.rect(9, 9, 192, 279)
-            pdf.set_line_width(1.2)
-            pdf.line(18, 19, 192, 19)
-            pdf.set_draw_color(225, 210, 175)
-            pdf.set_line_width(0.4)
-            pdf.line(18, 23, 192, 23)
+            draw_border()
+            pdf.set_y(13)
+            pdf.set_font("Noto", size=11)
+            pdf.set_text_color(*NAVY)
+            pdf.cell(174, 8, "Lexora AI", align="C")
+            pdf.set_draw_color(*GOLD)
+            pdf.line(18, 24, 192, 24)
+            pdf.set_y(29)
 
         def ur_footer():
-            pdf.set_draw_color(198, 164, 91)
-            pdf.set_line_width(0.5)
+            pdf.set_draw_color(*GOLD)
             pdf.line(18, 278, 192, 278)
             pdf.set_y(280)
             pdf.set_font("Noto", size=7)
-            pdf.set_text_color(105, 110, 120)
+            pdf.set_text_color(*MUTED)
             pdf.cell(174, 5, f"صفحہ نمبر: {pdf.page_no()}", align="C")
 
         pdf.header = ur_header
         pdf.footer = ur_footer
+
+        # COVER PAGE
         pdf.add_page()
+        pdf.set_fill_color(*NAVY)
+        pdf.rect(0, 0, 210, 297, style="F")
+        pdf.set_draw_color(*GOLD)
+        pdf.set_line_width(1.2)
+        pdf.rect(9, 9, 192, 279)
+        pdf.set_line_width(0.5)
+        pdf.rect(13, 13, 184, 271)
+        pdf.set_y(43)
+        pdf.set_text_color(*GOLD)
+        pdf.set_font("Noto", size=18)
+        pdf.cell(174, 16, "Lexora AI", align="C")
+        pdf.ln(13)
+        pdf.set_text_color(*WHITE)
+        pdf.set_font("Noto", size=25)
+        pdf.multi_cell(174, 20, DOC_TITLES_UR[document_type], align="C", new_x="LMARGIN", new_y="NEXT")
         pdf.ln(5)
-        pdf.set_text_color(20, 36, 58)
-        pdf.set_font("Noto", size=23)
-        pdf.multi_cell(174, 19, DOC_TITLES_UR[document_type], align="C", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_text_color(230, 215, 180)
+        pdf.set_font("Noto", size=11)
+        pdf.multi_cell(174, 12, "پاکستان کے لیے ابتدائی قانونی مسودہ", align="C", new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(18)
+        pdf.set_draw_color(*GOLD)
+        pdf.line(48, pdf.get_y(), 162, pdf.get_y())
+        pdf.ln(15)
+
+        box_y = pdf.get_y()
+        pdf.set_fill_color(*WHITE)
+        pdf.set_draw_color(*GOLD)
+        pdf.rect(25, box_y, 160, 83, style="DF")
+        pdf.set_xy(32, box_y + 8)
+        pdf.set_text_color(*NAVY)
+        pdf.set_font("Noto", size=14)
+        pdf.cell(146, 12, "دستاویز کی معلومات", align="C")
+        pdf.set_draw_color(*GOLD)
+        pdf.line(38, box_y + 23, 172, box_y + 23)
+        pdf.set_xy(34, box_y + 29)
+        pdf.set_text_color(*TEXT)
         pdf.set_font("Noto", size=10)
-        pdf.set_text_color(145, 119, 65)
-        pdf.multi_cell(174, 10, "پاکستان کے لیے ابتدائی قانونی مسودہ", align="C", new_x="LMARGIN", new_y="NEXT")
-        pdf.ln(2)
-        pdf.set_draw_color(198, 164, 91)
-        pdf.set_line_width(1)
-        pdf.line(55, pdf.get_y(), 155, pdf.get_y())
-        pdf.ln(7)
-        pdf.set_fill_color(22, 34, 53)
-        pdf.set_text_color(255, 255, 255)
-        pdf.set_font("Noto", size=12)
-        pdf.multi_cell(174, 12, "دستاویز کی معلومات", align="R", fill=True, new_x="LMARGIN", new_y="NEXT")
-        pdf.set_fill_color(255, 253, 246)
-        pdf.set_draw_color(225, 210, 175)
-        pdf.set_text_color(55, 65, 80)
-        pdf.set_font("Noto", size=9)
-        metadata = [
+        cover_info = [
             ("حوالہ نمبر", ref),
             ("تاریخ اجرا", today),
             ("دستاویز کی قسم", DOC_TITLES_UR[document_type]),
             ("زبان", "اردو"),
             ("حیثیت", "ابتدائی مسودہ"),
         ]
-        for label, value in metadata:
-            pdf.multi_cell(174, 10, f"{label}: {value}", border="B", fill=True, align="R", padding=2, new_x="LMARGIN", new_y="NEXT")
-        pdf.ln(7)
+        for label, value in cover_info:
+            pdf.multi_cell(142, 9, f"{label}: {value}", align="R", new_x="LMARGIN", new_y="NEXT")
+            pdf.set_x(34)
+
+        pdf.set_y(235)
+        pdf.set_text_color(230, 215, 180)
+        pdf.set_font("Noto", size=10)
+        pdf.multi_cell(174, 10, "یہ دستاویز ابتدائی مسودہ ہے۔ استعمال سے پہلے مستند وکیل سے جائزہ کروائیں۔", align="C")
+
+        def interior_header():
+            ur_header()
+        pdf.header = interior_header
+
+        # DETAILS PAGE
+        pdf.add_page()
 
         def ur_section(title):
             if pdf.get_y() > 250:
                 pdf.add_page()
             pdf.ln(3)
-            pdf.set_fill_color(22, 34, 53)
-            pdf.set_text_color(255, 255, 255)
+            pdf.set_fill_color(*NAVY)
+            pdf.set_text_color(*WHITE)
             pdf.set_font("Noto", size=13)
             pdf.multi_cell(174, 13, title, align="R", fill=True, padding=2, new_x="LMARGIN", new_y="NEXT")
             pdf.ln(3)
 
-        def ur_row(ur_label, value):
-            if pdf.get_y() > 250:
+        def ur_row(label, value):
+            if pdf.get_y() > 245:
                 pdf.add_page()
             if not value or value in ns_values:
                 value = "درج نہیں"
-            pdf.set_text_color(145, 119, 65)
+            pdf.set_text_color(*GOLD)
             pdf.set_font("Noto", size=10)
-            pdf.multi_cell(174, 10, ur_label, align="R", new_x="LMARGIN", new_y="NEXT")
-            pdf.set_fill_color(255, 253, 246)
+            pdf.multi_cell(174, 9, label, align="R", new_x="LMARGIN", new_y="NEXT")
+            pdf.set_fill_color(*WHITE)
             pdf.set_draw_color(225, 210, 175)
-            pdf.set_text_color(35, 47, 62)
+            pdf.set_text_color(*TEXT)
             pdf.set_font("Noto", size=11)
             pdf.multi_cell(174, 12, str(value), border="B", fill=True, align="R", padding=2, new_x="LMARGIN", new_y="NEXT")
-            pdf.ln(3)
+            pdf.ln(2)
 
         if document_type == "Rent Agreement":
             ur_section("فریقین کی تفصیلات")
@@ -615,16 +660,15 @@ def build_pdf(details, language, document_type):
         if pdf.get_y() > 245:
             pdf.add_page()
         pdf.ln(5)
-        pdf.set_draw_color(198, 164, 91)
-        pdf.set_line_width(0.8)
+        pdf.set_draw_color(*GOLD)
         pdf.line(18, pdf.get_y(), 192, pdf.get_y())
         pdf.ln(5)
         pdf.set_fill_color(245, 240, 225)
-        pdf.set_text_color(75, 80, 90)
+        pdf.set_text_color(*TEXT)
         pdf.set_font("Noto", size=9)
         pdf.multi_cell(174, 12, "اہم قانونی نوٹ: یہ دستاویز صرف ایک ابتدائی مسودہ ہے۔ دستخط کرنے یا استعمال کرنے سے پہلے کسی مستند پاکستانی وکیل سے اس کا جائزہ ضرور کروائیں۔", align="R", fill=True, padding=3, new_x="LMARGIN", new_y="NEXT")
         pdf.ln(8)
-        pdf.set_text_color(20, 36, 58)
+        pdf.set_text_color(*NAVY)
         pdf.set_font("Noto", size=15)
         pdf.cell(174, 12, "Lexora AI", align="C")
         filename = f"LexoraAI_Urdu_{document_type.replace(' ', '_')}.pdf"
