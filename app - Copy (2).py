@@ -34,159 +34,10 @@ if "nav_page" not in st.session_state:
 STYLE = """
 <style>
 :root {
-  --navy:#14243A; --navy2:#203A59; --gold:#C6A45B;
-  --gold-soft:#F5EEDC; --ink:#1D2939; --muted:#667085;
-  --line:#E4E8EF; --surface:#FFFFFF; --canvas:#F5F7FA;
-}
-.stApp {background:var(--canvas)!important; color:var(--ink)!important;}
-/* Global readable text: keep normal text dark on light surfaces */
-.stApp, .stApp p, .stApp li, .stApp label, .stApp span,
-.stApp [data-testid="stMarkdownContainer"],
-.stApp [data-testid="stMarkdownContainer"] p,
-.stApp [data-testid="stMarkdownContainer"] li,
-.stApp [data-testid="stMarkdownContainer"] span,
-.stApp [data-testid="stMarkdownContainer"] div {
-  color:var(--ink);
-}
-[data-testid="stHeader"] {background:rgba(245,247,250,.94);}
-footer {visibility:hidden;}
-.block-container {max-width:1220px; padding-top:1rem; padding-bottom:3rem;}
-.stApp, .stApp p, .stApp li, .stApp label, .stApp h1,
-.stApp h2, .stApp h3, .stApp h4, .stApp span {
-  font-family:Inter,"Segoe UI",Arial,sans-serif;
-}
-h1,h2,h3,h4 {color:var(--navy)!important; letter-spacing:-.02em;}
-[data-testid="stWidgetLabel"],[data-testid="stWidgetLabel"] *,
-.stApp label {color:var(--navy)!important;font-weight:650!important;}
-[data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] * {color:var(--muted)!important;}
-hr {border-color:var(--line)!important;}
-.hero {
- background:linear-gradient(120deg,#101F34 0%,#1D3858 70%,#294968 100%);
- border:1px solid rgba(198,164,91,.8); border-radius:22px;
- padding:45px 24px; text-align:center; color:white;
- box-shadow:0 16px 38px rgba(20,36,58,.13); margin:8px 0 26px;
-}
-.hero-kicker {color:#E5D4A9!important;font-size:12px;font-weight:800;
- letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px;}
-.hero-title {color:#fff!important;font-size:clamp(34px,5vw,56px);
- font-weight:850;letter-spacing:-.04em;line-height:1.1;margin:0;}
-.hero-sub {color:#F3E8CE!important;font-size:clamp(16px,2vw,21px);
- font-weight:650;margin-top:13px;}
-.hero-copy {color:#E0E7EF!important;font-size:15px;max-width:740px;
- margin:12px auto 0;line-height:1.75;}
-.eyebrow {font-size:11px;font-weight:800;letter-spacing:.13em;
- text-transform:uppercase;color:#9A7A39;margin:26px 0 5px;}
-.section-heading {font-size:24px;font-weight:800;color:var(--navy);
- margin:4px 0 15px;padding-bottom:10px;border-bottom:1px solid var(--line);}
-.feature-card,.info-card {
- background:#fff;border:1px solid var(--line);border-radius:16px;
- padding:20px;box-shadow:0 5px 18px rgba(20,36,58,.045);height:100%;
-}
-.feature-icon {width:46px;height:46px;border-radius:13px;background:var(--gold-soft);
- display:flex;align-items:center;justify-content:center;font-size:23px;margin-bottom:12px;}
-.feature-title {font-size:18px;font-weight:800;color:var(--navy);margin-bottom:7px;}
-.feature-copy {font-size:14px;color:var(--muted);line-height:1.65;}
-.info-card {border-left:4px solid var(--gold);margin:12px 0;}
-.small-note {background:#F8F5EC;border:1px solid #E9DFC6;border-radius:12px;
- padding:13px 16px;color:#5F512F;font-size:13px;line-height:1.65;margin-top:16px;}
-div[role="radiogroup"] {gap:7px!important;flex-wrap:wrap!important;}
-div[role="radiogroup"] label {
- background:#fff!important;border:1px solid var(--line)!important;
- border-radius:10px!important;padding:8px 12px!important;margin:0!important;
-}
-div[role="radiogroup"] label p {color:var(--navy)!important;font-weight:700!important;}
-div[role="radiogroup"] label:has(input:checked) {
- background:var(--navy)!important;border-color:var(--navy)!important;
-}
-div[role="radiogroup"] label:has(input:checked) p {color:#fff!important;}
-[data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,
-[data-testid="stNumberInput"] input,[data-testid="stDateInput"] input {
- background:#fff!important;color:#172B43!important;
- -webkit-text-fill-color:#172B43!important;border:1px solid #C9D2DE!important;
- border-radius:9px!important;opacity:1!important;
-}
-[data-testid="stTextInput"] input::placeholder,[data-testid="stTextArea"] textarea::placeholder {
- color:#78879A!important;-webkit-text-fill-color:#78879A!important;opacity:1!important;
-}
-[data-testid="stSelectbox"] div[data-baseweb="select"] > div {
- background:#fff!important;color:#172B43!important;border:1px solid #C9D2DE!important;
-}
-
-/* Ensure every visible widget label and value has strong contrast */
-[data-testid="stWidgetLabel"] *,
-[data-testid="stTextInput"] label,
-[data-testid="stTextArea"] label,
-[data-testid="stNumberInput"] label,
-[data-testid="stDateInput"] label,
-[data-testid="stSelectbox"] label,
-[data-testid="stRadio"] label,
-[data-testid="stCheckbox"] label {
- color:#14243A!important;
-}
-[data-testid="stTextInput"] input,
-[data-testid="stTextArea"] textarea,
-[data-testid="stNumberInput"] input,
-[data-testid="stDateInput"] input,
-[data-testid="stSelectbox"] *,
-[data-testid="stMultiSelect"] *,
-[data-testid="stChatInput"] textarea {
- color:#172B43!important;
- -webkit-text-fill-color:#172B43!important;
-}
-[data-testid="stExpander"] p,
-[data-testid="stExpander"] li,
-[data-testid="stAlert"] p,
-[data-testid="stAlert"] div,
-[data-testid="stCaptionContainer"] * {
- color:#24364B!important;
-}
-div[data-baseweb="popover"],div[data-baseweb="menu"],
-div[data-baseweb="popover"] *,div[data-baseweb="menu"] *,
-li[role="option"],li[role="option"] * {
- background:#FFFFFF!important;
- color:#172B43!important;
- -webkit-text-fill-color:#172B43!important;
-}
-
-.stButton button,.stDownloadButton button {
- border-radius:10px!important;min-height:44px!important;font-weight:750!important;
-}
-.stButton button {background:#fff!important;border:1px solid var(--gold)!important;color:var(--navy)!important;}
-.stButton button p,.stButton button span {color:var(--navy)!important;font-weight:750!important;}
-.stButton button[kind="primary"],.stButton button[data-testid="stBaseButton-primary"] {
- background:linear-gradient(120deg,#203A59,#14243A)!important;border:1px solid #14243A!important;
-}
-.stButton button[kind="primary"] p,.stButton button[kind="primary"] span,
-.stButton button[data-testid="stBaseButton-primary"] p {color:#fff!important;}
-.stDownloadButton button {background:linear-gradient(120deg,#D7BC7B,#C6A45B)!important;width:100%!important;}
-.stDownloadButton button p,.stDownloadButton button span {color:#172B43!important;font-weight:800!important;}
-[data-testid="stExpander"] details {background:#fff!important;border:1px solid var(--line)!important;border-radius:12px!important;}
-[data-testid="stExpander"] summary,[data-testid="stExpander"] summary * {color:var(--navy)!important;font-weight:750!important;}
-[data-testid="stChatMessage"] {background:#fff!important;border:1px solid var(--line)!important;border-left:4px solid var(--gold)!important;border-radius:12px!important;}
-[data-testid="stChatMessage"] p,[data-testid="stChatMessage"] li {color:var(--ink)!important;line-height:1.7;}
-[data-testid="stChatInput"],[data-testid="stChatInput"] textarea {background:#fff!important;color:#172B43!important;}
-.preview {background:#fff;border:1px solid #D9DEE7;border-radius:12px;padding:22px;box-shadow:0 5px 18px rgba(20,36,58,.05);}
-.preview h3 {text-align:center;color:#14243A!important;}
-.footer {background:var(--navy);border:1px solid var(--gold);border-radius:16px;
- padding:22px;text-align:center;margin-top:30px;}
-.footer-title {color:#E8D6AA!important;font-size:21px;font-weight:850;}
-.footer-copy {color:#E6EBF1!important;font-size:13px;margin-top:5px;}
-@media(max-width:768px) {
- .block-container {padding-left:1rem;padding-right:1rem;padding-top:.6rem;}
- .hero {padding:30px 15px;border-radius:17px;}
- .hero-title {font-size:34px!important;}
- .section-heading {font-size:21px;}
- .feature-card,.info-card {padding:16px;}
-}
-
-/* =====================================================
-   FINAL LIGHT THEME: NO BLACK / DARK BACKGROUNDS
-   Keep all text readable on every page and widget.
-===================================================== */
-:root {
   --navy:#183653; --navy2:#294968; --gold:#B58A36;
   --gold-soft:#FFF6DF; --ink:#1B2D42; --muted:#53657A;
   --line:#DCE3EC; --surface:#FFFFFF; --canvas:#F7F9FC;
+  color-scheme: light;
 }
 html, body, .stApp,
 [data-testid="stAppViewContainer"],
@@ -195,54 +46,83 @@ html, body, .stApp,
   background:#F7F9FC !important;
   color:#1B2D42 !important;
 }
-[data-testid="stHeader"] {background:#F7F9FC !important;}
-[data-testid="stMain"] p,
-[data-testid="stMain"] li,
-[data-testid="stMain"] label,
-[data-testid="stMain"] [data-testid="stMarkdownContainer"] {
+[data-testid="stHeader"] {background:rgba(247,249,252,.95) !important;}
+footer {visibility:hidden;}
+.block-container {max-width:1220px; padding-top:1rem; padding-bottom:3rem;}
+.stApp, .stApp p, .stApp li, .stApp label, .stApp h1,
+.stApp h2, .stApp h3, .stApp h4, .stApp span {
+  font-family:Inter,"Segoe UI",Arial,sans-serif;
+}
+.stApp p, .stApp li, .stApp label,
+[data-testid="stMarkdownContainer"],
+[data-testid="stMarkdownContainer"] p,
+[data-testid="stMarkdownContainer"] li {
   color:#26384D;
 }
-h1,h2,h3,h4,h5,h6,
-[data-testid="stWidgetLabel"],
-[data-testid="stWidgetLabel"] * {
-  color:#183653 !important;
-}
-/* Light hero instead of a dark banner */
+h1,h2,h3,h4,h5,h6 {color:#183653 !important; letter-spacing:-.02em;}
+[data-testid="stWidgetLabel"],[data-testid="stWidgetLabel"] *,
+.stApp label {color:#183653 !important; font-weight:650 !important;}
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] * {color:#34485F !important;}
+hr {border-color:var(--line) !important;}
+
+/* ---------- Hero ---------- */
 .hero {
-  background:linear-gradient(120deg,#FFFFFF 0%,#F2F6FB 100%) !important;
-  border:1px solid #D8C28E !important;
-  box-shadow:0 10px 28px rgba(24,54,83,.08) !important;
+ background:linear-gradient(120deg,#FFFFFF 0%,#F2F6FB 100%);
+ border:1px solid #D8C28E; border-radius:22px;
+ padding:45px 24px; text-align:center;
+ box-shadow:0 10px 28px rgba(24,54,83,.08); margin:8px 0 26px;
 }
-.hero-kicker {color:#8A6825 !important;}
-.hero-title {color:#183653 !important;}
-.hero-sub {color:#294968 !important;}
-.hero-copy {color:#40536A !important;}
-/* Cards and content surfaces */
-.feature-card,.info-card,.preview,
-[data-testid="stExpander"] details,
-[data-testid="stChatMessage"] {
-  background:#FFFFFF !important;
-  color:#26384D !important;
-  border-color:#DCE3EC !important;
+.hero-kicker {color:#8A6825 !important;font-size:12px;font-weight:800;
+ letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px;}
+.hero-title {color:#183653 !important;font-size:clamp(34px,5vw,56px);
+ font-weight:850;letter-spacing:-.04em;line-height:1.1;margin:0;}
+.hero-sub {color:#294968 !important;font-size:clamp(16px,2vw,21px);
+ font-weight:650;margin-top:13px;}
+.hero-copy {color:#40536A !important;font-size:15px;max-width:740px;
+ margin:12px auto 0;line-height:1.75;}
+.eyebrow {font-size:11px;font-weight:800;letter-spacing:.13em;
+ text-transform:uppercase;color:#9A7A39;margin:26px 0 5px;}
+.section-heading {font-size:24px;font-weight:800;color:#183653;
+ margin:4px 0 15px;padding-bottom:10px;border-bottom:1px solid var(--line);}
+
+/* ---------- Cards ---------- */
+.feature-card,.info-card {
+ background:#FFFFFF !important;border:1px solid #DCE3EC;border-radius:16px;
+ padding:20px;box-shadow:0 5px 18px rgba(20,36,58,.045);height:100%;
+ min-height:185px;
 }
-.feature-title,.preview h3 {color:#183653 !important;}
-.feature-copy {color:#53657A !important;}
-/* Navigation radio buttons */
+.info-card {min-height:0;}
+.feature-icon {min-width:46px;width:fit-content;padding:0 12px;height:46px;border-radius:13px;
+ background:var(--gold-soft);display:flex;align-items:center;justify-content:center;
+ font-size:23px;margin-bottom:12px;color:#183653;}
+.feature-title {font-size:18px;font-weight:800;color:#183653 !important;margin-bottom:7px;}
+.feature-copy {font-size:14px;color:#53657A !important;line-height:1.65;}
+.info-card {border-left:4px solid var(--gold);margin:12px 0;}
+.small-note {background:#FFF9EA;border:1px solid #E8D9B5;border-radius:12px;
+ padding:13px 16px;color:#594B2C !important;font-size:13px;line-height:1.65;margin-top:16px;}
+
+/* ---------- Disclaimer (replaces dark st.warning) ---------- */
+.disclaimer {
+ background:#FFF9EA;border:1px solid #E8D9B5;border-left:4px solid #B58A36;
+ border-radius:12px;padding:16px 18px;color:#594B2C !important;
+ font-size:14px;line-height:1.7;margin:8px 0 18px;
+}
+.disclaimer b {color:#183653 !important;}
+
+/* ---------- Navigation radio ---------- */
+div[role="radiogroup"] {gap:7px !important;flex-wrap:wrap !important;}
 div[role="radiogroup"] label {
-  background:#FFFFFF !important;
-  border:1px solid #DCE3EC !important;
+ background:#FFFFFF !important;border:1px solid #DCE3EC !important;
+ border-radius:10px !important;padding:8px 12px !important;margin:0 !important;
 }
 div[role="radiogroup"] label p,
-div[role="radiogroup"] label span {color:#183653 !important;}
+div[role="radiogroup"] label span {color:#183653 !important;font-weight:700 !important;}
 div[role="radiogroup"] label:has(input:checked) {
-  background:#FFF3D5 !important;
-  border:1px solid #B58A36 !important;
+ background:#FFF3D5 !important;border:1px solid #B58A36 !important;
 }
-div[role="radiogroup"] label:has(input:checked) p,
-div[role="radiogroup"] label:has(input:checked) span {
-  color:#183653 !important;
-}
-/* Text entry fields */
+
+/* ---------- Inputs ---------- */
 [data-testid="stTextInput"] input,
 [data-testid="stTextArea"] textarea,
 [data-testid="stNumberInput"] input,
@@ -252,6 +132,8 @@ div[role="radiogroup"] label:has(input:checked) span {
   color:#1B2D42 !important;
   -webkit-text-fill-color:#1B2D42 !important;
   border:1px solid #BFCBDA !important;
+  border-radius:9px !important;
+  opacity:1 !important;
 }
 [data-testid="stTextInput"] input::placeholder,
 [data-testid="stTextArea"] textarea::placeholder {
@@ -259,7 +141,7 @@ div[role="radiogroup"] label:has(input:checked) span {
   -webkit-text-fill-color:#718096 !important;
   opacity:1 !important;
 }
-/* Select boxes and dropdown menus */
+[data-testid="stChatInput"] {background:#FFFFFF !important;}
 [data-testid="stSelectbox"] div[data-baseweb="select"] > div,
 [data-testid="stMultiSelect"] div[data-baseweb="select"] > div,
 div[data-baseweb="popover"],div[data-baseweb="menu"],
@@ -269,7 +151,8 @@ li[role="option"],li[role="option"] * {
   color:#1B2D42 !important;
   -webkit-text-fill-color:#1B2D42 !important;
 }
-/* Buttons: white or soft gold, never black */
+
+/* ---------- Buttons ---------- */
 .stButton button,.stDownloadButton button {
   background:#FFFFFF !important;
   color:#183653 !important;
@@ -280,6 +163,7 @@ li[role="option"],li[role="option"] * {
 }
 .stButton button *, .stDownloadButton button * {
   color:#183653 !important;
+  font-weight:750 !important;
 }
 .stButton button[kind="primary"],
 .stButton button[data-testid="stBaseButton-primary"],
@@ -287,22 +171,53 @@ li[role="option"],li[role="option"] * {
   background:#F5E7C2 !important;
   border:1px solid #B58A36 !important;
 }
-/* Expanders, alerts, captions and footer */
-[data-testid="stExpander"] summary,
-[data-testid="stExpander"] summary * {color:#183653 !important;}
-[data-testid="stAlert"], [data-testid="stAlert"] p,
-[data-testid="stCaptionContainer"],
-[data-testid="stCaptionContainer"] * {color:#34485F !important;}
-.footer {
-  background:#FFFFFF !important;
-  border:1px solid #D8C28E !important;
+.stDownloadButton button {width:100% !important;}
+
+/* ---------- Expanders, chat ---------- */
+[data-testid="stExpander"] details {
+  background:#FFFFFF !important;border:1px solid #DCE3EC !important;border-radius:12px !important;
 }
-.footer-title {color:#183653 !important;}
-.footer-copy {color:#53657A !important;}
-.small-note {
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary * {color:#183653 !important;font-weight:750 !important;}
+[data-testid="stExpander"] p,
+[data-testid="stExpander"] li {color:#24364B !important;}
+[data-testid="stChatMessage"] {
+  background:#FFFFFF !important;border:1px solid #DCE3EC !important;
+  border-left:4px solid #B58A36 !important;border-radius:12px !important;
+}
+[data-testid="stChatMessage"] p,[data-testid="stChatMessage"] li {
+  color:#1B2D42 !important;line-height:1.7;
+}
+
+/* ---------- Alerts (st.info / success / warning / error) : LIGHT ---------- */
+[data-testid="stAlert"],
+[data-testid="stAlertContainer"] {
   background:#FFF9EA !important;
-  color:#594B2C !important;
-  border-color:#E8D9B5 !important;
+  border:1px solid #E8D9B5 !important;
+  border-radius:12px !important;
+}
+[data-testid="stAlert"] *,
+[data-testid="stAlertContainer"] * {
+  background:transparent !important;
+  color:#34485F !important;
+  -webkit-text-fill-color:#34485F !important;
+}
+
+/* ---------- Preview / Footer ---------- */
+.preview {background:#FFFFFF;border:1px solid #D9DEE7;border-radius:12px;padding:22px;
+ box-shadow:0 5px 18px rgba(20,36,58,.05);}
+.preview h3 {text-align:center;color:#183653 !important;}
+.footer {background:#FFFFFF;border:1px solid #D8C28E;border-radius:16px;
+ padding:22px;text-align:center;margin-top:30px;}
+.footer-title {color:#183653 !important;font-size:21px;font-weight:850;}
+.footer-copy {color:#53657A !important;font-size:13px;margin-top:5px;}
+
+@media(max-width:768px) {
+ .block-container {padding-left:1rem;padding-right:1rem;padding-top:.6rem;}
+ .hero {padding:30px 15px;border-radius:17px;}
+ .hero-title {font-size:34px !important;}
+ .section-heading {font-size:21px;}
+ .feature-card,.info-card {padding:16px;min-height:0;}
 }
 </style>
 """
@@ -380,10 +295,11 @@ def render_nav():
 
 def footer():
     st.divider()
-    st.warning(
-        "Legal disclaimer: Lexora AI provides general information and preliminary "
-        "document drafts only. It is not a law firm and does not provide legal advice. "
-        "Ask a qualified Pakistani lawyer to review documents before signing or use."
+    html(
+        '<div class="disclaimer"><b>⚠️ Legal disclaimer:</b> Lexora AI provides general '
+        'information and preliminary document drafts only. It is not a law firm and does '
+        'not provide legal advice. Ask a qualified Pakistani lawyer to review documents '
+        'before signing or use.</div>'
     )
     html(
         '<div class="footer">'
