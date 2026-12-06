@@ -63,10 +63,29 @@ footer {visibility:hidden;}
   padding-bottom:4rem;
 }
 
+/* FIX: font sirf text elements par. "span" par NAHI, warna Streamlit ke
+   Material icons (expander arrow) toot jate hain aur "_arrow_right" text dikhta hai. */
 .stApp, .stApp p, .stApp li, .stApp label, .stApp h1,
-.stApp h2, .stApp h3, .stApp h4, .stApp span {
+.stApp h2, .stApp h3, .stApp h4 {
   font-family:Inter,"Segoe UI",Arial,sans-serif;
 }
+
+/* FIX: icons ko hamesha unka apna icon font do */
+[data-testid="stIconMaterial"],
+span[data-testid="stIconMaterial"],
+.material-symbols-rounded,
+.material-symbols-outlined,
+.material-icons {
+  font-family:"Material Symbols Rounded","Material Symbols Outlined","Material Icons" !important;
+  font-weight:400 !important;
+  font-style:normal !important;
+  letter-spacing:normal !important;
+  text-transform:none !important;
+  white-space:nowrap !important;
+  -webkit-font-feature-settings:"liga" !important;
+  font-feature-settings:"liga" !important;
+}
+
 .stApp p, .stApp li, .stApp label, .stApp span,
 [data-testid="stMarkdownContainer"],
 [data-testid="stMarkdownContainer"] p,
@@ -231,6 +250,37 @@ li[role="option"]:hover,li[role="option"]:hover * {background:#2D3F5A !important
 [data-testid="stExpander"] p,
 [data-testid="stExpander"] li,
 [data-testid="stExpander"] span {color:#E3EAF3 !important;}
+/* FIX (final): expander ka broken icon text ("_arrow_right") poori tarah chhupao
+   aur uski jagah apna simple arrow lagao jo kisi icon font par depend nahi karta */
+[data-testid="stExpander"] summary [data-testid="stIconMaterial"],
+[data-testid="stExpander"] summary > span:first-child:not(:only-child),
+[data-testid="stExpander"] summary svg {
+  display:none !important;
+  font-size:0 !important;
+  width:0 !important;
+  height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  visibility:hidden !important;
+}
+[data-testid="stExpander"] summary {
+  display:flex !important;
+  align-items:center !important;
+  gap:10px !important;
+  position:relative !important;
+}
+[data-testid="stExpander"] summary::after {
+  content:"▾";
+  margin-left:auto;
+  color:#D4B062 !important;
+  font-family:Arial,"Segoe UI",sans-serif !important;
+  font-size:18px;
+  line-height:1;
+}
+[data-testid="stExpander"] details[open] > summary::after {
+  content:"▴";
+}
 [data-testid="stChatMessage"] {
   background:#162235 !important;border:1px solid #2D3F5A !important;
   border-left:4px solid #D4B062 !important;border-radius:12px !important;
