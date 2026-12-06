@@ -1168,4 +1168,4 @@ elif current_page == "❓ FAQ":
     page_faq()
 elif current_page == "ℹ️ About":
     page_about()
-footer()s
+footer()
