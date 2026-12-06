@@ -29,13 +29,13 @@ if "nav_page" not in st.session_state:
 
 
 # =========================================================
-# STYLING  (DARK THEME, WHITE TEXT)
+# STYLING  (DARK THEME + WHITE TEXT)
 # =========================================================
 STYLE = """
 <style>
 :root {
   --bg:#0E1624; --surface:#162235; --surface2:#1B2A40;
-  --line:#2D3F5A; --gold:#D4B062; --gold-soft:#2A2415;
+  --line:#2D3F5A; --gold:#D4B062;
   --text:#F2F6FB; --muted:#B8C5D6;
   color-scheme: dark;
 }
@@ -48,9 +48,21 @@ html, body, .stApp,
   background:#0E1624 !important;
   color:#F2F6FB !important;
 }
-[data-testid="stHeader"] {background:rgba(14,22,36,.95) !important;}
+
+/* Hide Streamlit top bar (Fork / GitHub / menu) so nothing overlaps */
+[data-testid="stHeader"],
+[data-testid="stToolbar"],
+[data-testid="stDecoration"],
+[data-testid="stAppDeployButton"],
+#MainMenu {display:none !important;}
 footer {visibility:hidden;}
-.block-container {max-width:1220px; padding-top:1rem; padding-bottom:3rem;}
+
+.block-container {
+  max-width:1220px;
+  padding-top:1.6rem !important;
+  padding-bottom:4rem;
+}
+
 .stApp, .stApp p, .stApp li, .stApp label, .stApp h1,
 .stApp h2, .stApp h3, .stApp h4, .stApp span {
   font-family:Inter,"Segoe UI",Arial,sans-serif;
@@ -112,12 +124,14 @@ hr {border-color:#2D3F5A !important;}
 }
 .disclaimer b {color:#FFFFFF !important;}
 
-/* ---------- Navigation radio ---------- */
+/* ---------- Navigation radio (no dots) ---------- */
 div[role="radiogroup"] {gap:7px !important;flex-wrap:wrap !important;}
 div[role="radiogroup"] label {
  background:#162235 !important;border:1px solid #2D3F5A !important;
- border-radius:10px !important;padding:8px 12px !important;margin:0 !important;
+ border-radius:10px !important;padding:8px 14px !important;margin:0 !important;
+ cursor:pointer;
 }
+div[role="radiogroup"] label > div:first-child {display:none !important;}
 div[role="radiogroup"] label p,
 div[role="radiogroup"] label span {color:#FFFFFF !important;font-weight:700 !important;}
 div[role="radiogroup"] label:has(input:checked) {
@@ -157,6 +171,9 @@ div[role="radiogroup"] label:has(input:checked) span {color:#101A2A !important;}
 [data-testid="stNumberInput"] button * {color:#FFFFFF !important;fill:#FFFFFF !important;}
 [data-testid="stChatInput"] {background:#1B2A40 !important;border-radius:12px !important;}
 [data-testid="stChatInput"] button svg {fill:#FFFFFF !important;}
+[data-testid="stBottom"],
+[data-testid="stBottom"] > div,
+[data-testid="stBottomBlockContainer"] {background:#0E1624 !important;}
 
 [data-testid="stSelectbox"] div[data-baseweb="select"] > div,
 [data-testid="stMultiSelect"] div[data-baseweb="select"] > div {
@@ -175,9 +192,7 @@ li[role="option"],li[role="option"] * {
   color:#FFFFFF !important;
   -webkit-text-fill-color:#FFFFFF !important;
 }
-li[role="option"]:hover,li[role="option"]:hover * {
-  background:#2D3F5A !important;
-}
+li[role="option"]:hover,li[role="option"]:hover * {background:#2D3F5A !important;}
 
 /* ---------- Buttons ---------- */
 .stButton button,.stDownloadButton button {
@@ -186,6 +201,7 @@ li[role="option"]:hover,li[role="option"]:hover * {
   border-radius:10px !important;
   min-height:44px !important;
   font-weight:750 !important;
+  width:100% !important;
 }
 .stButton button, .stButton button *,
 .stDownloadButton button, .stDownloadButton button * {
@@ -205,7 +221,6 @@ li[role="option"]:hover,li[role="option"]:hover * {
 .stDownloadButton button, .stDownloadButton button * {
   color:#101A2A !important;
 }
-.stDownloadButton button {width:100% !important;}
 
 /* ---------- Expanders & chat ---------- */
 [data-testid="stExpander"] details {
@@ -221,9 +236,7 @@ li[role="option"]:hover,li[role="option"]:hover * {
   border-left:4px solid #D4B062 !important;border-radius:12px !important;
 }
 [data-testid="stChatMessage"] p,[data-testid="stChatMessage"] li,
-[data-testid="stChatMessage"] span {
-  color:#F2F6FB !important;line-height:1.7;
-}
+[data-testid="stChatMessage"] span {color:#F2F6FB !important;line-height:1.7;}
 
 /* ---------- Alerts ---------- */
 [data-testid="stAlert"],
@@ -251,7 +264,7 @@ li[role="option"]:hover,li[role="option"]:hover * {
 .footer-copy {color:#DDE6F0 !important;font-size:13px;margin-top:5px;}
 
 @media(max-width:768px) {
- .block-container {padding-left:1rem;padding-right:1rem;padding-top:.6rem;}
+ .block-container {padding-left:1rem;padding-right:1rem;padding-top:1.2rem !important;}
  .hero {padding:30px 15px;border-radius:17px;}
  .hero-title {font-size:34px !important;}
  .section-heading {font-size:21px;}
@@ -267,6 +280,21 @@ st.markdown(STYLE, unsafe_allow_html=True)
 # =========================================================
 def html(content):
     st.markdown(content, unsafe_allow_html=True)
+
+
+def wide_button(*args, **kwargs):
+    """Full-width button that works on old and new Streamlit versions."""
+    try:
+        return st.button(*args, width="stretch", **kwargs)
+    except TypeError:
+        return st.button(*args, use_container_width=True, **kwargs)
+
+
+def wide_download(*args, **kwargs):
+    try:
+        return st.download_button(*args, width="stretch", **kwargs)
+    except TypeError:
+        return st.download_button(*args, use_container_width=True, **kwargs)
 
 
 def section_title(title, eyebrow=None):
@@ -319,6 +347,18 @@ def latin_text(value):
     for old, new in replacements.items():
         value = value.replace(old, new)
     return value.encode("latin-1", "replace").decode("latin-1")
+
+
+def valid_cnic(value):
+    digits = "".join(ch for ch in str(value) if ch.isdigit())
+    return len(digits) == 13
+
+
+def fmt_date(value):
+    try:
+        return value.strftime("%d-%m-%Y")
+    except Exception:
+        return str(value)
 
 
 def render_nav():
@@ -374,14 +414,14 @@ def page_home():
     section_title("Start with a service", "QUICK ACCESS")
     b1, b2, b3 = st.columns(3)
     with b1:
-        st.button("Create a document →", key="home_docs", type="primary",
-                  use_container_width=True, on_click=set_page, args=("📄 Documents",))
+        wide_button("Create a document →", key="home_docs", type="primary",
+                    on_click=set_page, args=("📄 Documents",))
     with b2:
-        st.button("Ask the AI assistant →", key="home_ai",
-                  use_container_width=True, on_click=set_page, args=("🤖 AI Assistant",))
+        wide_button("Ask the AI assistant →", key="home_ai",
+                    on_click=set_page, args=("🤖 AI Assistant",))
     with b3:
-        st.button("Explore legal information →", key="home_law",
-                  use_container_width=True, on_click=set_page, args=("📚 Legal Information",))
+        wide_button("Explore legal information →", key="home_law",
+                    on_click=set_page, args=("📚 Legal Information",))
 
     section_title("How Lexora AI works", "THREE SIMPLE STEPS")
     steps = st.columns(3)
@@ -424,7 +464,7 @@ def build_pdf(details, language, document_type):
         pdf.add_font("Noto", fname=str(font_path))
         if not hasattr(pdf, "set_text_shaping"):
             raise RuntimeError(
-                "Urdu shaping is unavailable. Install the listed fpdf2 and uharfbuzz dependencies."
+                "Urdu shaping is unavailable. Install fpdf2 and uharfbuzz (see requirements.txt)."
             )
         try:
             pdf.set_text_shaping(
@@ -466,8 +506,12 @@ def build_pdf(details, language, document_type):
         pdf.set_text_color(20, 36, 58)
         pdf.multi_cell(180, 12, titles[document_type], align="C",
                        new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", size=9)
+        pdf.set_text_color(100, 110, 125)
+        pdf.multi_cell(180, 6, "Draft generated on " + date.today().strftime("%d-%m-%Y"),
+                       align="C", new_x="LMARGIN", new_y="NEXT")
         pdf.set_draw_color(198, 164, 91)
-        pdf.line(15, pdf.get_y(), 195, pdf.get_y())
+        pdf.line(15, pdf.get_y() + 1, 195, pdf.get_y() + 1)
         pdf.ln(7)
         for en_label, _, value in details:
             pdf.set_font("Helvetica", "B", 11)
@@ -537,9 +581,11 @@ def page_documents():
     language = st.radio("Output language", ["English", "اردو"],
                         horizontal=True, key="document_language")
     urdu = language == "اردو"
+    NS = "درج نہیں" if urdu else "Not specified"
+    BLANK = "________________"
     st.divider()
     details = []
-    required_ok = False
+    checks = []  # list of (field name, is_ok)
 
     if document == "Rent Agreement":
         st.subheader("🏠 " + ("کرایہ نامہ کی تفصیلات" if urdu else "Rent agreement details"))
@@ -566,23 +612,28 @@ def page_documents():
             tenant_sign = st.text_input("کرایہ دار کے دستخط" if urdu else "Tenant signature/name", key="rent_tsign")
             witness2 = st.text_input("دوسرے گواہ کا نام" if urdu else "Second witness name", key="rent_w2")
         details = [
-            ("Landlord", "مالک مکان", landlord),
-            ("Tenant", "کرایہ دار", tenant),
-            ("Property Address", "جائیداد کا پتہ", address),
-            ("Monthly Rent", "ماہانہ کرایہ", f"{rent} روپے" if urdu else f"{rent} PKR"),
-            ("Security Deposit", "ضمانتی رقم", f"{deposit} روپے" if urdu else f"{deposit} PKR"),
-            ("Payment Date", "کرایہ ادا کرنے کی تاریخ", payment or "Not specified"),
-            ("Duration", "معاہدے کی مدت", duration),
-            ("Start Date", "تاریخ آغاز", str(start)),
-            ("Maintenance", "مرمت اور دیکھ بھال", maintenance or "Not specified"),
-            ("Termination Conditions", "معاہدہ ختم کرنے کی شرائط", termination or "Not specified"),
-            ("Landlord Signature", "مالک مکان کے دستخط", landlord_sign or "________________"),
-            ("Tenant Signature", "کرایہ دار کے دستخط", tenant_sign or "________________"),
-            ("First Witness", "پہلا گواہ", witness1 or "________________"),
-            ("Second Witness", "دوسرا گواہ", witness2 or "________________"),
+            ("Landlord", "مالک مکان", landlord.strip()),
+            ("Tenant", "کرایہ دار", tenant.strip()),
+            ("Property Address", "جائیداد کا پتہ", address.strip()),
+            ("Monthly Rent", "ماہانہ کرایہ", f"{rent:,} روپے" if urdu else f"{rent:,} PKR"),
+            ("Security Deposit", "ضمانتی رقم", f"{deposit:,} روپے" if urdu else f"{deposit:,} PKR"),
+            ("Payment Date", "کرایہ ادا کرنے کی تاریخ", payment.strip() or NS),
+            ("Duration", "معاہدے کی مدت", duration.strip()),
+            ("Start Date", "تاریخ آغاز", fmt_date(start)),
+            ("Maintenance", "مرمت اور دیکھ بھال", maintenance.strip() or NS),
+            ("Termination Conditions", "معاہدہ ختم کرنے کی شرائط", termination.strip() or NS),
+            ("Landlord Signature", "مالک مکان کے دستخط", landlord_sign.strip() or BLANK),
+            ("Tenant Signature", "کرایہ دار کے دستخط", tenant_sign.strip() or BLANK),
+            ("First Witness", "پہلا گواہ", witness1.strip() or BLANK),
+            ("Second Witness", "دوسرا گواہ", witness2.strip() or BLANK),
         ]
-        required_ok = bool(landlord.strip() and tenant.strip() and address.strip()
-                           and duration.strip() and rent > 0)
+        checks = [
+            ("Landlord name", bool(landlord.strip())),
+            ("Tenant name", bool(tenant.strip())),
+            ("Property address", bool(address.strip())),
+            ("Monthly rent (must be above 0)", rent > 0),
+            ("Agreement duration", bool(duration.strip())),
+        ]
 
     elif document == "Affidavit":
         st.subheader("📜 " + ("حلف نامہ کی تفصیلات" if urdu else "Affidavit details"))
@@ -590,23 +641,29 @@ def page_documents():
         with left:
             applicant = st.text_input("درخواست گزار کا پورا نام" if urdu else "Applicant full name", key="aff_applicant")
             father = st.text_input("والد کا نام" if urdu else "Father's name", key="aff_father")
-            cnic = st.text_input("شناختی کارڈ نمبر" if urdu else "CNIC number", key="aff_cnic")
+            cnic = st.text_input("شناختی کارڈ نمبر" if urdu else "CNIC number", key="aff_cnic",
+                                 placeholder="35202-1234567-1")
         with right:
             address = st.text_area("مکمل پتہ" if urdu else "Complete address", key="aff_address", height=95)
             affidavit_date = st.date_input("حلف نامے کی تاریخ" if urdu else "Affidavit date", key="aff_date")
             signature = st.text_input("درخواست گزار کے دستخط" if urdu else "Applicant signature/name", key="aff_sign")
         statement = st.text_area("حلف نامے کا بیان" if urdu else "Affidavit statement", height=150, key="aff_statement")
         details = [
-            ("Applicant Name", "درخواست گزار کا نام", applicant),
-            ("Father's Name", "والد کا نام", father),
-            ("CNIC Number", "شناختی کارڈ نمبر", cnic),
-            ("Address", "پتہ", address),
-            ("Statement", "بیان", statement),
-            ("Date", "تاریخ", str(affidavit_date)),
-            ("Applicant Signature", "درخواست گزار کے دستخط", signature or "________________"),
+            ("Applicant Name", "درخواست گزار کا نام", applicant.strip()),
+            ("Father's Name", "والد کا نام", father.strip()),
+            ("CNIC Number", "شناختی کارڈ نمبر", cnic.strip()),
+            ("Address", "پتہ", address.strip()),
+            ("Statement", "بیان", statement.strip()),
+            ("Date", "تاریخ", fmt_date(affidavit_date)),
+            ("Applicant Signature", "درخواست گزار کے دستخط", signature.strip() or BLANK),
         ]
-        required_ok = bool(applicant.strip() and father.strip() and cnic.strip()
-                           and address.strip() and statement.strip())
+        checks = [
+            ("Applicant name", bool(applicant.strip())),
+            ("Father's name", bool(father.strip())),
+            ("CNIC number (13 digits)", valid_cnic(cnic)),
+            ("Complete address", bool(address.strip())),
+            ("Affidavit statement", bool(statement.strip())),
+        ]
 
     else:
         st.subheader("⚖️ " + ("قانونی نوٹس کی تفصیلات" if urdu else "Legal notice details"))
@@ -625,25 +682,32 @@ def page_documents():
         notice_details = st.text_area("قانونی نوٹس کی مکمل تفصیلات" if urdu else "Full details of legal notice",
                                       height=160, key="notice_details")
         details = [
-            ("Sender Name", "نوٹس بھیجنے والے کا نام", sender),
-            ("Sender Address", "نوٹس بھیجنے والے کا پتہ", sender_address),
-            ("Receiver Name", "نوٹس وصول کرنے والے کا نام", receiver),
-            ("Receiver Address", "نوٹس وصول کرنے والے کا پتہ", receiver_address),
-            ("Subject", "موضوع", subject),
-            ("Notice Details", "نوٹس کی تفصیلات", notice_details),
+            ("Sender Name", "نوٹس بھیجنے والے کا نام", sender.strip()),
+            ("Sender Address", "نوٹس بھیجنے والے کا پتہ", sender_address.strip()),
+            ("Receiver Name", "نوٹس وصول کرنے والے کا نام", receiver.strip()),
+            ("Receiver Address", "نوٹس وصول کرنے والے کا پتہ", receiver_address.strip()),
+            ("Subject", "موضوع", subject.strip()),
+            ("Notice Details", "نوٹس کی تفصیلات", notice_details.strip()),
             ("Reply Period", "جواب دینے کی مدت", f"{days} دن" if urdu else f"{days} days"),
-            ("Notice Date", "نوٹس کی تاریخ", str(notice_date)),
-            ("Signature", "دستخط", signature or "________________"),
+            ("Notice Date", "نوٹس کی تاریخ", fmt_date(notice_date)),
+            ("Signature", "دستخط", signature.strip() or BLANK),
         ]
-        required_ok = bool(sender.strip() and sender_address.strip() and receiver.strip()
-                           and receiver_address.strip() and subject.strip() and notice_details.strip())
+        checks = [
+            ("Sender name", bool(sender.strip())),
+            ("Sender address", bool(sender_address.strip())),
+            ("Receiver name", bool(receiver.strip())),
+            ("Receiver address", bool(receiver_address.strip())),
+            ("Notice subject", bool(subject.strip())),
+            ("Full details of notice", bool(notice_details.strip())),
+        ]
 
     st.divider()
     st.caption("Complete the required fields before generating your PDF.")
-    if st.button("✨ Generate Document / دستاویز تیار کریں",
-                 type="primary", use_container_width=True, key="generate_document"):
-        if not required_ok:
-            st.error("Please complete all required fields before generating the document.")
+    if wide_button("✨ Generate Document / دستاویز تیار کریں",
+                   type="primary", key="generate_document"):
+        missing = [name for name, ok in checks if not ok]
+        if missing:
+            st.error("Please complete or correct: " + ", ".join(missing) + ".")
             st.session_state.pop("generated_document", None)
         else:
             try:
@@ -663,10 +727,10 @@ def page_documents():
         if generated["document"] == document and generated["language"] == language:
             section_title("3. Review your document", "DOCUMENT PREVIEW")
             show_preview(document, language, generated["details"])
-            st.download_button(
+            wide_download(
                 generated["download_label"], data=generated["data"],
                 file_name=generated["filename"], mime="application/pdf",
-                use_container_width=True, key="download_generated_pdf"
+                key="download_generated_pdf"
             )
         else:
             st.info("Your previous preview belongs to another document type or language. Generate the current selection again.")
@@ -716,7 +780,7 @@ LEGAL_TOPICS = [
      "If registration is refused, legal remedies may be available.\n\n"
      "**Legal notice:** State the relevant facts and demand, and keep proof of sending and delivery.\n\n"
      "**Civil suit:** A plaint is filed before a court with jurisdiction.\n\n"
-     "**Affidavit:** State facts truthfully and follow the attestation requirements of the authority.")
+     "**Affidavit:** State facts truthfully and follow the attestation requirements of the authority."),
 ]
 
 
@@ -802,6 +866,7 @@ def page_about():
 # =========================================================
 GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_MODEL = "openai/gpt-oss-120b"
+MAX_HISTORY = 12
 
 SYSTEM_PROMPT = """
 You are Lexora AI, a helpful assistant for Pakistani legal documents and basic legal information.
@@ -829,6 +894,12 @@ STRICT RULES:
 6. Encourage verification against current official legal texts, including pakistancode.gov.pk.
 """
 
+EXAMPLE_QUESTIONS = [
+    "What is an FIR and how is it registered?",
+    "Rent agreement mein kya kya likhna chahiye?",
+    "قانونی نوٹس کیا ہوتا ہے؟",
+]
+
 
 def get_groq_key():
     try:
@@ -842,6 +913,7 @@ def get_lexora_answer(messages):
     api_key = get_groq_key()
     if not api_key:
         return None, "GROQ_API_KEY is missing. Add it to Streamlit Secrets."
+    response = None
     try:
         response = requests.post(
             GROQ_API_URL,
@@ -853,7 +925,7 @@ def get_lexora_answer(messages):
                 "model": GROQ_MODEL,
                 "messages": messages,
                 "temperature": 0.3,
-                "max_tokens": 1500,
+                "max_tokens": 2000,
             },
             timeout=60,
         )
@@ -869,7 +941,7 @@ def get_lexora_answer(messages):
         try:
             message = response.json().get("error", {}).get("message", response.text[:400])
         except Exception:
-            message = response.text[:400]
+            message = response.text[:400] if response is not None else "Unknown error"
         return None, f"Groq API error: {message}"
     except requests.exceptions.RequestException as exc:
         return None, f"Connection error: {exc}"
@@ -888,6 +960,10 @@ def start_new_chat():
     st.session_state.lexora_chat = []
 
 
+def queue_prompt(text):
+    st.session_state.pending_prompt = text
+
+
 def page_chat():
     if "lexora_chat" not in st.session_state:
         st.session_state.lexora_chat = []
@@ -901,10 +977,9 @@ def page_chat():
 
     left, right = st.columns(2)
     with left:
-        st.button("＋ New Chat", key="chat_new", on_click=start_new_chat,
-                  use_container_width=True)
+        wide_button("＋ New Chat", key="chat_new", on_click=start_new_chat)
     with right:
-        if st.button("Clear Current Chat", key="chat_clear", use_container_width=True):
+        if wide_button("Clear Current Chat", key="chat_clear"):
             st.session_state.lexora_chat = []
             st.rerun()
 
@@ -916,17 +991,24 @@ def page_chat():
                 format_func=lambda i: f"{i + 1}. {st.session_state.lexora_archive[i]['title']}",
                 key="old_chat_choice"
             )
-            if st.button("Load selected chat", key="load_old_chat"):
+            if wide_button("Load selected chat", key="load_old_chat"):
                 st.session_state.lexora_chat = list(
                     st.session_state.lexora_archive[selected]["messages"]
                 )
                 st.rerun()
 
+    if not st.session_state.lexora_chat:
+        st.caption("Try an example question:")
+        for i, question in enumerate(EXAMPLE_QUESTIONS):
+            wide_button(question, key=f"example_{i}", on_click=queue_prompt, args=(question,))
+
     for message in st.session_state.lexora_chat:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
 
-    prompt = st.chat_input("Write your question here... / اپنا سوال لکھیں")
+    typed = st.chat_input("Write your question here... / اپنا سوال لکھیں")
+    prompt = typed or st.session_state.pop("pending_prompt", None)
+
     if prompt:
         st.session_state.lexora_chat.append({"role": "user", "content": prompt})
         with st.chat_message("user"):
@@ -934,10 +1016,11 @@ def page_chat():
         with st.chat_message("assistant"):
             with st.spinner("Lexora AI is preparing a response..."):
                 messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-                messages.extend(st.session_state.lexora_chat)
+                messages.extend(st.session_state.lexora_chat[-MAX_HISTORY:])
                 answer, error = get_lexora_answer(messages)
                 if error:
                     st.error(error)
+                    st.session_state.lexora_chat.pop()  # remove failed question
                 else:
                     st.markdown(answer)
                     st.session_state.lexora_chat.append(
@@ -953,10 +1036,10 @@ def page_chat():
             "\n\nDisclaimer: AI-generated information is not a substitute for "
             "professional legal advice."
         )
-        st.download_button(
+        wide_download(
             "⬇️ Download this conversation", data=conversation,
             file_name="LexoraAI_Chat.txt", mime="text/plain",
-            use_container_width=True, key="download_chat"
+            key="download_chat"
         )
 
     html('<div class="small-note">Lexora AI provides general information, not legal advice. '
