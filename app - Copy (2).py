@@ -10,18 +10,18 @@ st.set_page_config(
     layout="wide"
 )
 
-# LEXORA AI - COMPLETE COLOUR DESIGN (high contrast, mobile friendly)
+# LEXORA AI - LIGHT PROFESSIONAL DESIGN (navy text, white cards, gold accents)
 st.markdown("""
 <style>
 
 /* ========== PAGE ========== */
 .stApp {
-    background: #0b1424 !important;
-    color: #F1F5F9 !important;
+    background: #F4F6FB !important;
+    color: #14213D !important;
 }
 
 [data-testid="stHeader"] {
-    background: #0b1424 !important;
+    background: #F4F6FB !important;
 }
 
 .main .block-container {
@@ -30,43 +30,52 @@ st.markdown("""
     padding-bottom: 3rem;
 }
 
-/* ========== NORMAL TEXT (light on dark) ========== */
+/* ========== NORMAL TEXT: always dark navy ========== */
 .stApp p,
+.stApp li,
 .stApp label,
 .stApp span,
-.stApp li {
-    color: #F1F5F9;
+.stApp div[data-testid="stMarkdownContainer"] {
+    color: #14213D;
 }
 
 .stApp h1,
 .stApp h2,
 .stApp h3,
 .stApp h4 {
-    color: #F4C76B !important;
+    color: #14213D !important;
+}
+
+.stApp a {
+    color: #1D4ED8 !important;
 }
 
 [data-testid="stCaptionContainer"],
 [data-testid="stCaptionContainer"] * {
-    color: #CBD5E1 !important;
+    color: #475569 !important;
 }
 
 /* Field labels */
 [data-testid="stWidgetLabel"],
 [data-testid="stWidgetLabel"] p,
 [data-testid="stWidgetLabel"] label {
-    color: #FFFFFF !important;
-    font-weight: 600 !important;
+    color: #14213D !important;
+    font-weight: 700 !important;
 }
 
-/* ========== HERO / CARDS ========== */
+hr {
+    border-color: #CBD5E1 !important;
+}
+
+/* ========== HERO (navy banner, white and gold text) ========== */
 .hero {
-    background: linear-gradient(120deg, #142b49, #1d4268);
+    background: linear-gradient(120deg, #14213D, #24407A);
     padding: 40px 20px;
-    border: 1px solid #D4AF37;
+    border: 2px solid #D4AF37;
     border-radius: 18px;
     text-align: center;
     margin-bottom: 28px;
-    box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    box-shadow: 0 8px 25px rgba(20, 33, 61, 0.25);
 }
 
 .hero h1 {
@@ -80,55 +89,61 @@ st.markdown("""
 }
 
 .section-title {
-    color: #F4C76B !important;
+    color: #14213D !important;
     font-size: 25px;
-    font-weight: 700;
+    font-weight: 800;
     margin-top: 25px;
     margin-bottom: 15px;
+    padding-bottom: 6px;
+    border-bottom: 3px solid #D4AF37;
+    display: inline-block;
 }
 
+/* ========== CARDS (white, gold border) ========== */
 .doc-card {
-    background: #172940;
+    background: #FFFFFF;
     border: 1px solid #D4AF37;
+    border-top: 5px solid #D4AF37;
     border-radius: 15px;
     padding: 22px 12px;
     text-align: center;
     min-height: 160px;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    box-shadow: 0 5px 15px rgba(20, 33, 61, 0.10);
 }
 
 .doc-card h3 {
-    color: #F4C76B !important;
+    color: #14213D !important;
     font-size: 19px;
 }
 
 .doc-card p {
-    color: #FFFFFF !important;
+    color: #334155 !important;
     font-size: 15px;
 }
 
 .info-card {
-    background: #172940;
+    background: #FFFFFF;
     padding: 22px;
     border-radius: 14px;
-    border-left: 5px solid #D4AF37;
+    border-left: 6px solid #D4AF37;
+    box-shadow: 0 4px 12px rgba(20, 33, 61, 0.08);
     margin-top: 20px;
 }
 
 .info-card h3 {
-    color: #F4C76B !important;
+    color: #14213D !important;
 }
 
 .info-card p {
-    color: #FFFFFF !important;
+    color: #334155 !important;
     font-size: 16px;
     line-height: 1.7;
 }
 
+/* ========== FOOTER (navy, white text) ========== */
 .footer {
-    background: #142b49;
-    border: 1px solid #D4AF37;
-    color: #FFFFFF;
+    background: #14213D;
+    border: 2px solid #D4AF37;
     padding: 22px;
     border-radius: 14px;
     text-align: center;
@@ -141,10 +156,6 @@ st.markdown("""
 
 .footer p {
     color: #FFFFFF !important;
-}
-
-hr {
-    border-color: #40536b !important;
 }
 
 /* ========== INPUT BOXES: white box, dark text ========== */
@@ -162,50 +173,70 @@ hr {
     border-radius: 10px !important;
 }
 
+[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within,
+[data-testid="stNumberInput"] div[data-baseweb="input"]:focus-within,
+[data-testid="stDateInput"] div[data-baseweb="input"]:focus-within,
+[data-testid="stTextArea"] div[data-baseweb="textarea"]:focus-within {
+    border-color: #14213D !important;
+}
+
+[data-testid="stDateInput"] div[data-baseweb] {
+    border-color: #D4AF37 !important;
+}
+
 .stApp input,
 .stApp textarea {
     background-color: #FFFFFF !important;
-    color: #0B1E3F !important;
-    -webkit-text-fill-color: #0B1E3F !important;
-    caret-color: #0B1E3F !important;
+    color: #14213D !important;
+    -webkit-text-fill-color: #14213D !important;
+    caret-color: #14213D !important;
     opacity: 1 !important;
-    font-weight: 500 !important;
+    font-weight: 600 !important;
 }
 
 .stApp input::placeholder,
 .stApp textarea::placeholder {
-    color: #4B5563 !important;
-    -webkit-text-fill-color: #4B5563 !important;
+    color: #64748B !important;
+    -webkit-text-fill-color: #64748B !important;
     opacity: 1 !important;
+}
+
+/* Date box: every part of it (numbers, slashes, icon) dark */
+[data-testid="stDateInput"] *,
+[data-testid="stDateInput"] input {
+    color: #14213D !important;
+    -webkit-text-fill-color: #14213D !important;
+    opacity: 1 !important;
+    font-weight: 600 !important;
 }
 
 /* Select box: selected value and arrow */
 [data-testid="stSelectbox"] div[data-baseweb="select"] *,
 [data-testid="stSelectbox"] input {
-    color: #0B1E3F !important;
-    -webkit-text-fill-color: #0B1E3F !important;
+    color: #14213D !important;
+    -webkit-text-fill-color: #14213D !important;
+    opacity: 1 !important;
+    font-weight: 600 !important;
 }
 
 [data-testid="stSelectbox"] svg,
 [data-testid="stDateInput"] svg {
-    fill: #0B1E3F !important;
-    color: #0B1E3F !important;
+    fill: #14213D !important;
+    color: #14213D !important;
 }
 
 /* Number box + / - buttons */
 [data-testid="stNumberInput"] button {
     background-color: #EEF2F7 !important;
-    color: #0B1E3F !important;
+    color: #14213D !important;
 }
 
 [data-testid="stNumberInput"] button svg {
-    fill: #0B1E3F !important;
-    color: #0B1E3F !important;
+    fill: #14213D !important;
+    color: #14213D !important;
 }
 
-/* Drop-down lists and calendar pop-ups */
-div[data-baseweb="popover"],
-div[data-baseweb="popover"] > div,
+/* Drop-down lists (language / document choice) */
 div[data-baseweb="menu"],
 ul[role="listbox"] {
     background-color: #FFFFFF !important;
@@ -215,22 +246,13 @@ ul[role="listbox"] *,
 div[data-baseweb="menu"] *,
 li[role="option"],
 li[role="option"] * {
-    color: #0B1E3F !important;
-    -webkit-text-fill-color: #0B1E3F !important;
+    color: #14213D !important;
+    -webkit-text-fill-color: #14213D !important;
 }
 
 li[role="option"]:hover,
 li[role="option"][aria-selected="true"] {
     background-color: #FFF1C2 !important;
-}
-
-div[data-baseweb="calendar"] {
-    background-color: #FFFFFF !important;
-}
-
-div[data-baseweb="calendar"] * {
-    color: #0B1E3F !important;
-    -webkit-text-fill-color: #0B1E3F !important;
 }
 
 /* ========== BUTTONS: gold with dark text ========== */
@@ -241,22 +263,23 @@ div[data-baseweb="calendar"] * {
     padding: 10px 20px !important;
     min-height: 45px !important;
     font-weight: 700 !important;
+    box-shadow: 0 3px 8px rgba(20, 33, 61, 0.15);
 }
 
 .stButton > button,
 .stButton > button p,
 .stButton > button span,
 .stButton > button div {
-    color: #101B32 !important;
+    color: #14213D !important;
     font-weight: 700 !important;
 }
 
 .stButton > button:hover {
-    background: #F4C76B !important;
+    background: #E5C25A !important;
 }
 
 .stDownloadButton > button {
-    background: #16845A !important;
+    background: #14213D !important;
     border: none !important;
     border-radius: 10px !important;
     min-height: 45px !important;
@@ -272,10 +295,10 @@ div[data-baseweb="calendar"] * {
 }
 
 .stDownloadButton > button:hover {
-    background: #20A06D !important;
+    background: #24407A !important;
 }
 
-/* ========== MESSAGE BOXES (success / error / warning) ========== */
+/* ========== MESSAGE BOXES (success / error / warning / info) ========== */
 [data-testid="stAlert"] {
     background-color: #FFF8E1 !important;
     border: 1px solid #D4AF37 !important;
@@ -289,15 +312,83 @@ div[data-baseweb="calendar"] * {
     font-size: 15px !important;
 }
 
+/* ========== TOP NAVIGATION (pill buttons) ========== */
+div[role="radiogroup"] {
+    gap: 8px !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+}
+
+div[role="radiogroup"] > label {
+    background: #FFFFFF !important;
+    border: 2px solid #D4AF37 !important;
+    border-radius: 999px !important;
+    padding: 6px 16px !important;
+    margin: 2px !important;
+    transition: all 0.25s ease;
+    cursor: pointer;
+}
+
+div[role="radiogroup"] > label > div:first-child {
+    display: none !important;
+}
+
+div[role="radiogroup"] > label p {
+    color: #14213D !important;
+    font-weight: 700 !important;
+    margin: 0 !important;
+}
+
+div[role="radiogroup"] > label:hover {
+    background: #FFF1C2 !important;
+    transform: translateY(-1px);
+}
+
+div[role="radiogroup"] > label:has(input:checked) {
+    background: #14213D !important;
+    border-color: #14213D !important;
+}
+
+div[role="radiogroup"] > label:has(input:checked) p {
+    color: #FFFFFF !important;
+}
+
+/* ========== EXPANDERS (FAQ and legal topics) ========== */
+[data-testid="stExpander"] details {
+    background: #FFFFFF !important;
+    border: 1px solid #D4AF37 !important;
+    border-radius: 12px !important;
+}
+
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary * {
+    color: #14213D !important;
+    font-weight: 700 !important;
+}
+
+[data-testid="stExpander"] summary svg {
+    fill: #14213D !important;
+}
+
+[data-testid="stExpander"] p,
+[data-testid="stExpander"] li,
+[data-testid="stExpander"] span {
+    color: #1E293B !important;
+    line-height: 1.7;
+}
+
+[data-testid="stExpander"] strong {
+    color: #14213D !important;
+}
+
 /* ========== CHATBOT ========== */
 .lexora-header {
-    background: linear-gradient(135deg, #101B32, #243B60);
+    background: linear-gradient(135deg, #14213D, #24407A);
     padding: 25px 15px;
     border-radius: 18px;
     text-align: center;
     margin-bottom: 20px;
-    border: 1px solid #D4AF37;
-    border-bottom: 4px solid #D4AF37;
+    border: 2px solid #D4AF37;
 }
 
 .lexora-title {
@@ -316,14 +407,15 @@ div[data-baseweb="calendar"] * {
 .lexora-info,
 .lexora-info p,
 .lexora-info b {
-    color: #0B1E3F !important;
+    color: #14213D !important;
 }
 
 .lexora-info {
-    background: #EAF1FB;
+    background: #FFFFFF;
     padding: 16px;
     border-radius: 12px;
-    border-left: 5px solid #D4AF37;
+    border-left: 6px solid #D4AF37;
+    box-shadow: 0 4px 12px rgba(20, 33, 61, 0.08);
     margin-bottom: 15px;
     line-height: 1.7;
     font-size: 16px;
@@ -335,9 +427,9 @@ div[data-baseweb="calendar"] * {
 
 /* Chat bubbles (user and assistant) */
 [data-testid="stChatMessage"] {
-    background-color: #172940 !important;
-    border: 1px solid #2E4560 !important;
-    border-left: 4px solid #D4AF37 !important;
+    background-color: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    border-left: 5px solid #D4AF37 !important;
     border-radius: 14px !important;
     padding: 12px !important;
 }
@@ -346,7 +438,7 @@ div[data-baseweb="calendar"] * {
 [data-testid="stChatMessage"] li,
 [data-testid="stChatMessage"] span,
 [data-testid="stChatMessage"] div[data-testid="stMarkdownContainer"] {
-    color: #FFFFFF !important;
+    color: #14213D !important;
     font-size: 16px;
     line-height: 1.7;
 }
@@ -354,20 +446,22 @@ div[data-baseweb="calendar"] * {
 [data-testid="stChatMessage"] h1,
 [data-testid="stChatMessage"] h2,
 [data-testid="stChatMessage"] h3,
-[data-testid="stChatMessage"] h4 {
-    color: #F4C76B !important;
+[data-testid="stChatMessage"] h4,
+[data-testid="stChatMessage"] strong {
+    color: #14213D !important;
 }
 
-[data-testid="stChatMessage"] strong {
-    color: #F4C76B !important;
+/* Urdu text inside chat shows right-to-left automatically */
+[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] {
+    unicode-bidi: plaintext;
 }
 
 /* Code blocks and inline code: always readable */
 pre,
 [data-testid="stCode"],
 [data-testid="stCode"] pre {
-    background-color: #0F1B30 !important;
-    border: 1px solid #2E4560 !important;
+    background-color: #EEF2F7 !important;
+    border: 1px solid #CBD5E1 !important;
     border-radius: 10px !important;
 }
 
@@ -376,12 +470,12 @@ pre code span,
 [data-testid="stCode"] code,
 [data-testid="stCode"] span {
     background-color: transparent !important;
-    color: #FDE9A8 !important;
+    color: #0B1E3F !important;
 }
 
 code {
-    background-color: #0F1B30 !important;
-    color: #FDE9A8 !important;
+    background-color: #EEF2F7 !important;
+    color: #0B1E3F !important;
     border-radius: 6px;
     padding: 2px 6px;
 }
@@ -390,7 +484,7 @@ code {
 [data-testid="stBottom"],
 [data-testid="stBottom"] > div,
 [data-testid="stBottomBlockContainer"] {
-    background-color: #0b1424 !important;
+    background-color: #F4F6FB !important;
 }
 
 [data-testid="stChatInput"],
@@ -406,8 +500,8 @@ code {
 }
 
 [data-testid="stChatInput"] textarea {
-    color: #0B1E3F !important;
-    -webkit-text-fill-color: #0B1E3F !important;
+    color: #14213D !important;
+    -webkit-text-fill-color: #14213D !important;
     font-size: 16px !important;
 }
 
@@ -419,14 +513,33 @@ code {
 
 [data-testid="stChatInputSubmitButton"] svg,
 [data-testid="stChatInput"] button svg {
-    fill: #101B32 !important;
-    color: #101B32 !important;
+    fill: #14213D !important;
+    color: #14213D !important;
 }
 
 /* Loading text */
 [data-testid="stSpinner"],
 [data-testid="stSpinner"] * {
-    color: #F4C76B !important;
+    color: #14213D !important;
+}
+
+/* ========== SMOOTH FADE-IN ========== */
+@keyframes lexoraFade {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.hero, .doc-card, .info-card, .lexora-header, .lexora-info {
+    animation: lexoraFade 0.5s ease both;
+}
+
+.doc-card {
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.doc-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 22px rgba(212, 175, 55, 0.35);
 }
 
 /* ========== MOBILE ========== */
@@ -458,110 +571,6 @@ code {
     [data-testid="stMarkdownContainer"] p {
         overflow-wrap: anywhere !important;
     }
-}
-
-</style>
-""", unsafe_allow_html=True)
-
-
-# NAVIGATION, EXPANDER AND URDU TEXT STYLES
-st.markdown("""
-<style>
-
-/* Top navigation (pill buttons) */
-div[role="radiogroup"] {
-    gap: 8px !important;
-    flex-wrap: wrap !important;
-    justify-content: center !important;
-}
-
-div[role="radiogroup"] > label {
-    background: #172940 !important;
-    border: 1px solid #D4AF37 !important;
-    border-radius: 999px !important;
-    padding: 6px 16px !important;
-    margin: 2px !important;
-    transition: all 0.25s ease;
-    cursor: pointer;
-}
-
-div[role="radiogroup"] > label > div:first-child {
-    display: none !important;
-}
-
-div[role="radiogroup"] > label p {
-    color: #FFFFFF !important;
-    font-weight: 600 !important;
-    margin: 0 !important;
-}
-
-div[role="radiogroup"] > label:hover {
-    background: #243B60 !important;
-    transform: translateY(-1px);
-}
-
-div[role="radiogroup"] > label:has(input:checked) {
-    background: #D4AF37 !important;
-}
-
-div[role="radiogroup"] > label:has(input:checked) p {
-    color: #101B32 !important;
-}
-
-/* Expanders (FAQ and legal topics) */
-[data-testid="stExpander"] details {
-    background: #172940 !important;
-    border: 1px solid #D4AF37 !important;
-    border-radius: 12px !important;
-}
-
-[data-testid="stExpander"] summary,
-[data-testid="stExpander"] summary * {
-    color: #F4C76B !important;
-    font-weight: 600 !important;
-}
-
-[data-testid="stExpander"] summary svg {
-    fill: #F4C76B !important;
-}
-
-[data-testid="stExpander"] p,
-[data-testid="stExpander"] li {
-    color: #F1F5F9 !important;
-    line-height: 1.7;
-}
-
-[data-testid="stExpander"] strong {
-    color: #F4C76B !important;
-}
-
-[data-testid="stExpander"] a,
-.stApp a {
-    color: #F4C76B !important;
-}
-
-/* Smooth fade-in for pages and cards */
-@keyframes lexoraFade {
-    from { opacity: 0; transform: translateY(8px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
-
-.hero, .doc-card, .info-card, .lexora-header, .lexora-info {
-    animation: lexoraFade 0.5s ease both;
-}
-
-.doc-card {
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-
-.doc-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 10px 22px rgba(212, 175, 55, 0.25);
-}
-
-/* Urdu text inside chat shows right-to-left automatically */
-[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] {
-    unicode-bidi: plaintext;
 }
 
 </style>
@@ -1757,7 +1766,7 @@ if "nav_page" not in st.session_state:
 
 st.markdown(
     '<div style="text-align:center; margin-bottom:6px;">'
-    '<span style="color:#F4C76B; font-size:26px; font-weight:800;">'
+    '<span style="color:#14213D; font-size:26px; font-weight:800; border-bottom:3px solid #D4AF37; padding-bottom:4px;">'
     '⚖️ Lexora AI</span></div>',
     unsafe_allow_html=True
 )
