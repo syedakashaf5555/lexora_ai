@@ -131,26 +131,6 @@ hr { border-color: var(--line) !important; }
     display: inline-block;
 }
 
-/* ---------- stats ---------- */
-.stat {
-    background: #FFFFFF;
-    border: 1px solid var(--line);
-    border-bottom: 4px solid var(--gold);
-    border-radius: 14px;
-    padding: 16px 8px;
-    text-align: center;
-    box-shadow: 0 4px 12px rgba(6, 61, 46, 0.08);
-}
-.stApp .stat .stat-num {
-    color: var(--em) !important;
-    font-size: 28px;
-    font-weight: 800;
-}
-.stApp .stat .stat-label {
-    color: var(--muted) !important;
-    font-size: 14px;
-}
-
 /* ---------- cards ---------- */
 .card {
     background: #FFFFFF;
@@ -274,6 +254,17 @@ hr { border-color: var(--line) !important; }
     color: #6B7F75 !important;
     -webkit-text-fill-color: #6B7F75 !important;
     opacity: 1 !important;
+}
+
+/* selectbox: no dark parts (arrow area, value area) */
+[data-testid="stSelectbox"] div[data-baseweb="select"],
+[data-testid="stSelectbox"] div[data-baseweb="select"] div {
+    background-color: #FFFFFF !important;
+}
+div[data-baseweb="popover"],
+div[data-baseweb="popover"] > div,
+div[data-baseweb="calendar"] {
+    background-color: #FFFFFF !important;
 }
 
 [data-testid="stDateInput"] *,
@@ -628,20 +619,6 @@ def page_home():
         <div class="hero-text">Create preliminary legal document drafts in English and Urdu.</div>
     </div>
     """)
-
-    stats = [
-        ("3", "Document types"),
-        ("2", "Languages"),
-        ("24/7", "AI assistant"),
-        ("PDF", "Instant download"),
-    ]
-
-    for col, (number, label) in zip(st.columns(4), stats):
-        with col:
-            html(
-                f'<div class="stat"><div class="stat-num">{number}</div>'
-                f'<div class="stat-label">{label}</div></div>'
-            )
 
     section_title("Our Legal Documents | ہماری قانونی دستاویزات")
 
@@ -1546,117 +1523,4 @@ def page_chat():
         st.download_button(
             "⬇️ Download This Chat",
             data=chat_as_text(st.session_state.lexora_chat),
-            file_name="LexoraAI_Chat.txt",
-            mime="text/plain"
-        )
-
-    archive = st.session_state.get("lexora_archive", [])
-
-    if archive:
-
-        with st.expander(f"🕘 Previous chats ({len(archive)})"):
-
-            for index, item in enumerate(archive):
-                st.button(
-                    item["title"],
-                    key=f"chat_old_{index}",
-                    on_click=load_old_chat,
-                    args=(index,)
-                )
-
-    if not st.session_state.lexora_chat:
-
-        st.markdown("**Try asking:**")
-
-        suggestions = [
-            "What is a legal notice?",
-            "Rent agreement kya hota hai?",
-            "How to write an application?",
-        ]
-
-        cols = st.columns(3)
-
-        for index, suggestion in enumerate(suggestions):
-
-            with cols[index]:
-
-                if st.button(suggestion, key=f"lexora_suggestion_{index}"):
-                    st.session_state.lexora_pending = suggestion
-                    st.rerun()
-
-    for message in st.session_state.lexora_chat:
-
-        with st.chat_message(message["role"]):
-            st.markdown(message["content"])
-
-    question = st.chat_input("Type your legal question here...")
-
-    if question and question.strip():
-        st.session_state.lexora_pending = question.strip()
-        st.rerun()
-
-    if st.session_state.lexora_pending:
-
-        current_question = st.session_state.lexora_pending
-        st.session_state.lexora_pending = None
-
-        with st.chat_message("user"):
-            st.markdown(current_question)
-
-        history = st.session_state.lexora_chat[-10:]
-
-        messages = (
-            [{"role": "system", "content": SYSTEM_PROMPT}]
-            + history
-            + [{"role": "user", "content": current_question}]
-        )
-
-        with st.chat_message("assistant"):
-
-            with st.spinner("Lexora is thinking..."):
-                answer, error = get_lexora_answer(messages)
-
-            if error:
-                st.error(error)
-
-            else:
-                st.markdown(answer)
-
-                st.session_state.lexora_chat.append(
-                    {"role": "user", "content": current_question}
-                )
-                st.session_state.lexora_chat.append(
-                    {"role": "assistant", "content": answer}
-                )
-
-
-# =====================================================
-# NAVIGATION AND PAGE ROUTING
-# =====================================================
-html('<div class="brand"><span>⚖️ Lexora AI</span></div>')
-
-render_nav()
-
-st.divider()
-
-current_page = st.session_state.nav_page
-
-if current_page == "🏠 Home":
-    page_home()
-
-elif current_page == "📄 Documents":
-    page_documents()
-
-elif current_page == "🤖 AI Assistant":
-    page_chat()
-
-elif current_page == "📚 Legal Info":
-    page_legal_info()
-
-elif current_page == "❓ FAQ":
-    page_faq()
-
-else:
-    page_about()
-
-page_footer()
+            file_name="Lex
