@@ -178,6 +178,132 @@ li[role="option"],li[role="option"] * {
  .section-heading {font-size:21px;}
  .feature-card,.info-card {padding:16px;}
 }
+
+/* =====================================================
+   FINAL LIGHT THEME: NO BLACK / DARK BACKGROUNDS
+   Keep all text readable on every page and widget.
+===================================================== */
+:root {
+  --navy:#183653; --navy2:#294968; --gold:#B58A36;
+  --gold-soft:#FFF6DF; --ink:#1B2D42; --muted:#53657A;
+  --line:#DCE3EC; --surface:#FFFFFF; --canvas:#F7F9FC;
+}
+html, body, .stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+[data-testid="stMainBlockContainer"] {
+  background:#F7F9FC !important;
+  color:#1B2D42 !important;
+}
+[data-testid="stHeader"] {background:#F7F9FC !important;}
+[data-testid="stMain"] p,
+[data-testid="stMain"] li,
+[data-testid="stMain"] label,
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] {
+  color:#26384D;
+}
+h1,h2,h3,h4,h5,h6,
+[data-testid="stWidgetLabel"],
+[data-testid="stWidgetLabel"] * {
+  color:#183653 !important;
+}
+/* Light hero instead of a dark banner */
+.hero {
+  background:linear-gradient(120deg,#FFFFFF 0%,#F2F6FB 100%) !important;
+  border:1px solid #D8C28E !important;
+  box-shadow:0 10px 28px rgba(24,54,83,.08) !important;
+}
+.hero-kicker {color:#8A6825 !important;}
+.hero-title {color:#183653 !important;}
+.hero-sub {color:#294968 !important;}
+.hero-copy {color:#40536A !important;}
+/* Cards and content surfaces */
+.feature-card,.info-card,.preview,
+[data-testid="stExpander"] details,
+[data-testid="stChatMessage"] {
+  background:#FFFFFF !important;
+  color:#26384D !important;
+  border-color:#DCE3EC !important;
+}
+.feature-title,.preview h3 {color:#183653 !important;}
+.feature-copy {color:#53657A !important;}
+/* Navigation radio buttons */
+div[role="radiogroup"] label {
+  background:#FFFFFF !important;
+  border:1px solid #DCE3EC !important;
+}
+div[role="radiogroup"] label p,
+div[role="radiogroup"] label span {color:#183653 !important;}
+div[role="radiogroup"] label:has(input:checked) {
+  background:#FFF3D5 !important;
+  border:1px solid #B58A36 !important;
+}
+div[role="radiogroup"] label:has(input:checked) p,
+div[role="radiogroup"] label:has(input:checked) span {
+  color:#183653 !important;
+}
+/* Text entry fields */
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea,
+[data-testid="stNumberInput"] input,
+[data-testid="stDateInput"] input,
+[data-testid="stChatInput"] textarea {
+  background:#FFFFFF !important;
+  color:#1B2D42 !important;
+  -webkit-text-fill-color:#1B2D42 !important;
+  border:1px solid #BFCBDA !important;
+}
+[data-testid="stTextInput"] input::placeholder,
+[data-testid="stTextArea"] textarea::placeholder {
+  color:#718096 !important;
+  -webkit-text-fill-color:#718096 !important;
+  opacity:1 !important;
+}
+/* Select boxes and dropdown menus */
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div,
+[data-testid="stMultiSelect"] div[data-baseweb="select"] > div,
+div[data-baseweb="popover"],div[data-baseweb="menu"],
+div[data-baseweb="popover"] *,div[data-baseweb="menu"] *,
+li[role="option"],li[role="option"] * {
+  background:#FFFFFF !important;
+  color:#1B2D42 !important;
+  -webkit-text-fill-color:#1B2D42 !important;
+}
+/* Buttons: white or soft gold, never black */
+.stButton button,.stDownloadButton button {
+  background:#FFFFFF !important;
+  color:#183653 !important;
+  border:1px solid #B58A36 !important;
+  border-radius:10px !important;
+  min-height:44px !important;
+  font-weight:750 !important;
+}
+.stButton button *, .stDownloadButton button * {
+  color:#183653 !important;
+}
+.stButton button[kind="primary"],
+.stButton button[data-testid="stBaseButton-primary"],
+.stDownloadButton button {
+  background:#F5E7C2 !important;
+  border:1px solid #B58A36 !important;
+}
+/* Expanders, alerts, captions and footer */
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary * {color:#183653 !important;}
+[data-testid="stAlert"], [data-testid="stAlert"] p,
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] * {color:#34485F !important;}
+.footer {
+  background:#FFFFFF !important;
+  border:1px solid #D8C28E !important;
+}
+.footer-title {color:#183653 !important;}
+.footer-copy {color:#53657A !important;}
+.small-note {
+  background:#FFF9EA !important;
+  color:#594B2C !important;
+  border-color:#E8D9B5 !important;
+}
 </style>
 """
 st.markdown(STYLE, unsafe_allow_html=True)
