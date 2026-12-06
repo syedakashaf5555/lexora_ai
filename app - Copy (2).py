@@ -1,3 +1,7 @@
+import re
+import uuid
+from contextlib import contextmanager
+
 import streamlit as st
 import requests
 from fpdf import FPDF
@@ -488,7 +492,7 @@ def page_home():
 
 
 # =========================================================
-# PDF DOCUMENTS
+# PDF DOCUMENTS  (PREMIUM DESIGN)
 # =========================================================
 DOC_TITLES_UR = {
     "Rent Agreement": "کرایہ نامہ",
@@ -496,91 +500,957 @@ DOC_TITLES_UR = {
     "Legal Notice": "قانونی نوٹس",
 }
 
+# --- Brand palette -------------------------------------------------
+PDF_NAVY = (14, 30, 56)
+PDF_GOLD = (197, 160, 72)
+PDF_GOLD_D = (150, 114, 34)      # darker gold for small text on white
+PDF_GOLD_L = (232, 213, 160)
+PDF_TEXT = (34, 44, 60)
+PDF_GREY = (104, 114, 130)
+PDF_PANEL = (249, 250, 252)
+PDF_LINE = (214, 219, 228)
+PDF_WATERMARK = (238, 240, 245)
+PDF_WHITE = (255, 255, 255)
+
+# Line-wrap mode for Urdu paragraphs. "WORD" keeps Urdu words intact.
+# If your fpdf2 version breaks Urdu lines badly, change this to "CHAR".
+URDU_WRAP = "WORD"
+
+# role -> (urdu font spec, english font spec, colour, urdu line height, english line height)
+PDF_ROLES = {
+    "body":   (("Noto", "", 12),   ("Times", "", 11.5),    PDF_TEXT,   16.0, 6.2),
+    "bold":   (("Noto", "", 12.5), ("Times", "B", 11.5),   PDF_NAVY,   16.0, 6.2),
+    "label":  (("Noto", "", 9.5),  ("Helvetica", "B", 6.8), PDF_GREY,  12.0, 4.0),
+    "small":  (("Noto", "", 9.5),  ("Helvetica", "", 8),   PDF_GREY,   12.0, 4.6),
+    "h2":     (("Noto", "", 15),   ("Times", "B", 13.5),   PDF_NAVY,   20.0, 8.0),
+    "ctitle": (("Noto", "", 11),   ("Helvetica", "B", 7.5), PDF_GOLD_D, 14.0, 5.0),
+    "title":  (("Noto", "", 26),   ("Times", "B", 23),     PDF_NAVY,   34.0, 12.0),
+    "banner": (("Noto", "", 13),   ("Times", "B", 12),     PDF_WHITE,  17.0, 6.5),
+}
+
+
+def _blank(value):
+    """True for empty values and for the '________' placeholder."""
+    return not value or not str(value).strip().strip("_").strip()
+
+
+def _is_ascii(value):
+    try:
+        str(value).encode("ascii")
+        return True
+    except UnicodeEncodeError:
+        return False
+
+
+def _paras(text):
+    parts = [p.strip() for p in re.split(r"[\r\n]+", str(text)) if p.strip()]
+    return parts or [str(text).strip()]
+
+
+class LexoraPDF(FPDF):
+    """Branded PDF with cover page, header/footer, watermark and layout helpers."""
+
+    def __init__(self, urdu, doc_type, ref_id):
+        super().__init__(format="A4")
+        self.lx_urdu = bool(urdu)
+        self.lx_type = doc_type
+        self.lx_ref = ref_id
+        self.lx_side = "R" if self.lx_urdu else "L"
+        self.lx_just = "R" if self.lx_urdu else "J"
+        self.set_margins(18, 32, 18)
+        self.set_auto_page_break(auto=True, margin=24)
+        self.alias_nb_pages()
+        self.set_title(f"Lexora AI - {doc_type}")
+        self.set_author("Lexora AI")
+        self.set_creator("Lexora AI - Pakistan Legal Documents")
+        self.set_subject(f"{doc_type} - preliminary draft")
+
+        if self.lx_urdu:
+            font_path = Path(__file__).resolve().parent / "NotoNastaliqUrdu-Regular.ttf"
+            if not font_path.is_file():
+                raise FileNotFoundError(
+                    "Urdu font file missing. Place NotoNastaliqUrdu-Regular.ttf "
+                    "in the same folder as app.py."
+                )
+            self.add_font("Noto", fname=str(font_path))
+            if not hasattr(self, "set_text_shaping"):
+                raise RuntimeError(
+                    "Urdu shaping is unavailable. Install fpdf2 and uharfbuzz (see requirements.txt)."
+                )
+            try:
+                self._shape(True)
+            except Exception as exc:
+                raise RuntimeError(
+                    "Urdu shaping could not start. Check fpdf2, uharfbuzz and the Urdu font."
+                ) from exc
+
+    # ---------- low-level helpers ----------
+    def _shape(self, on):
+        if not self.lx_urdu:
+            return
+        if on:
+            self.set_text_shaping(use_shaping_engine=True, direction="rtl",
+                                  script="arab", language="urd")
+        else:
+            self.set_text_shaping(use_shaping_engine=False)
+
+    @contextmanager
+    def x_lat(self):
+        """Temporarily render Latin text (core fonts) with shaping switched off."""
+        fam, sty, size = self.font_family, self.font_style, self.font_size_pt
+        self._shape(False)
+        try:
+            yield
+        finally:
+            self._shape(True)
+            if fam:
+                self.set_font(fam, sty, size)
+
+    def x_txt(self, value):
+        return str(value) if self.lx_urdu else latin_text(value)
+
+    def x_lab(self, value):
+        value = self.x_txt(value)
+        return value if self.lx_urdu else value.upper()
+
+    def x_set(self, role):
+        urdu_spec, eng_spec, colour, lh_u, lh_e = PDF_ROLES[role]
+        fam, sty, size = urdu_spec if self.lx_urdu else eng_spec
+        self.set_font(fam, sty, size)
+        self.set_text_color(*colour)
+
+    def x_lh(self, role):
+        spec = PDF_ROLES[role]
+        return spec[3] if self.lx_urdu else spec[4]
+
+    def x_fit(self, text, width):
+        text = str(text)
+        if self.get_string_width(text) <= width:
+            return text
+        while len(text) > 1 and self.get_string_width(text + "...") > width:
+            text = text[:-1]
+        return text + "..."
+
+    def x_lines(self, text, width, lh):
+        """Number of lines multi_cell would use (no page breaks, no cursor change)."""
+        wrap = URDU_WRAP if self.lx_urdu else "WORD"
+        x0, y0 = self.get_x(), self.get_y()
+        auto = self.auto_page_break
+        self.set_auto_page_break(False)
+        try:
+            try:
+                res = self.multi_cell(width, lh, text, align=self.lx_side, wrapmode=wrap,
+                                      dry_run=True, output="LINES")
+                return max(1, len(res))
+            except Exception:
+                try:
+                    res = self.multi_cell(width, lh, text, align=self.lx_side,
+                                          wrapmode=wrap, split_only=True)
+                    return max(1, len(res))
+                except Exception:
+                    return max(1, int(self.get_string_width(text) / max(width, 1)) + 1)
+        finally:
+            self.set_auto_page_break(auto, margin=24)
+            self.set_xy(x0, y0)
+
+    # ---------- branding ----------
+    def x_logo(self, cx, y, s=1.0, colour=PDF_GOLD):
+        """Legal scales icon drawn with vector shapes."""
+        self.set_draw_color(*colour)
+        self.set_fill_color(*colour)
+        self.set_line_width(0.45 * s)
+        self.line(cx, y, cx, y + 12 * s)                                # pillar
+        self.line(cx - 6 * s, y + 2.5 * s, cx + 6 * s, y + 2.5 * s)     # beam
+        self.rect(cx - 3 * s, y + 12 * s, 6 * s, 1.3 * s, style="F")    # base
+        self.ellipse(cx - 1 * s, y - 1.6 * s, 2 * s, 2 * s, style="F")  # finial
+        for sign in (-1, 1):
+            px = cx + sign * 6 * s
+            self.line(px, y + 2.5 * s, px - 2.6 * s, y + 7 * s)
+            self.line(px, y + 2.5 * s, px + 2.6 * s, y + 7 * s)
+            self.polygon([(px - 3.2 * s, y + 7 * s), (px + 3.2 * s, y + 7 * s),
+                          (px + 1.9 * s, y + 8.8 * s), (px - 1.9 * s, y + 8.8 * s)],
+                         style="F")
+        self.set_line_width(0.2)
+
+    def x_diamond_rule(self, cx, y, half=45):
+        self.set_draw_color(*PDF_GOLD)
+        self.set_fill_color(*PDF_GOLD)
+        self.set_line_width(0.5)
+        self.line(cx - half, y, cx - 5, y)
+        self.line(cx + 5, y, cx + half, y)
+        self.polygon([(cx, y - 2), (cx + 2, y), (cx, y + 2), (cx - 2, y)], style="F")
+        self.set_line_width(0.2)
+
+    def header(self):
+        if self.page_no() == 1:      # cover page has its own artwork
+            return
+        with self.x_lat():
+            # subtle diagonal watermark (drawn first, sits under the content)
+            with self.rotation(40, x=self.w / 2, y=self.h / 2):
+                self.set_font("Helvetica", "B", 62)
+                self.set_text_color(*PDF_WATERMARK)
+                label = "LEXORA AI"
+                self.text(self.w / 2 - self.get_string_width(label) / 2, self.h / 2, label)
+            # brand band
+            self.set_fill_color(*PDF_NAVY)
+            self.rect(0, 0, self.w, 22, style="F")
+            self.set_fill_color(*PDF_GOLD)
+            self.rect(0, 22, self.w, 1.1, style="F")
+            self.x_logo(26, 6.5, 0.75)
+            self.set_font("Helvetica", "B", 13)
+            self.set_text_color(*PDF_WHITE)
+            self.set_xy(35, 5.5)
+            self.cell(70, 6, "LEXORA AI")
+            self.set_font("Helvetica", "", 6.5)
+            self.set_text_color(*PDF_GOLD_L)
+            self.set_xy(35, 12)
+            self.cell(70, 4, "PAKISTAN LEGAL DOCUMENTS")
+            self.set_font("Helvetica", "B", 8.5)
+            self.set_text_color(*PDF_GOLD)
+            self.set_xy(100, 6)
+            self.cell(92, 5, latin_text(self.lx_type).upper(), align="R")
+            self.set_font("Helvetica", "", 7)
+            self.set_text_color(200, 208, 222)
+            self.set_xy(100, 12)
+            self.cell(92, 4, "REF: " + self.lx_ref, align="R")
+        self.set_xy(self.l_margin, self.t_margin)
+
+    def footer(self):
+        if self.page_no() == 1:
+            return
+        with self.x_lat():
+            y = self.h - 16
+            self.set_draw_color(*PDF_GOLD)
+            self.set_line_width(0.4)
+            self.line(self.l_margin, y, self.w - self.r_margin, y)
+            self.set_font("Helvetica", "", 7.5)
+            self.set_text_color(*PDF_GREY)
+            self.set_xy(self.l_margin, y + 2)
+            self.cell(84, 5, "Lexora AI  |  Preliminary draft - lawyer review recommended")
+            self.set_xy(104, y + 2)
+            self.cell(88, 5, f"Page {self.page_no()} of {{nb}}", align="R")
+            self.set_line_width(0.2)
+
+    # ---------- cover page ----------
+    def x_cover(self, title_en, rows):
+        """rows: list of (label_en, label_ur, value, is_latin)."""
+        u = self.lx_urdu
+        self.set_auto_page_break(False)
+        self.add_page()
+        self.set_fill_color(*PDF_NAVY)
+        self.rect(0, 0, self.w, self.h, style="F")
+        self.set_draw_color(*PDF_GOLD)
+        self.set_line_width(0.9)
+        self.rect(9, 9, 192, 279)
+        self.set_line_width(0.25)
+        self.rect(12, 12, 186, 273)
+
+        self.x_logo(105, 30, 2.0)
+        with self.x_lat():
+            self.set_font("Helvetica", "B", 32)
+            self.set_text_color(*PDF_WHITE)
+            self.set_xy(0, 66)
+            self.cell(210, 14, "LEXORA AI", align="C")
+            self.set_font("Helvetica", "", 9)
+            self.set_text_color(*PDF_GOLD_L)
+            self.set_xy(0, 82)
+            self.cell(210, 5, "PAKISTAN LEGAL DOCUMENTS", align="C")
+        self.x_diamond_rule(105, 95, 45)
+
+        # category + title
+        if u:
+            self.set_font("Noto", "", 12)
+            self.set_text_color(*PDF_GOLD)
+            self.set_xy(0, 101)
+            self.cell(210, 12, "قانونی دستاویز", align="C")
+            self.set_font("Noto", "", 32)
+            self.set_text_color(*PDF_WHITE)
+            self.set_xy(0, 112)
+            self.cell(210, 34, DOC_TITLES_UR[self.lx_type], align="C")
+        else:
+            with self.x_lat():
+                self.set_font("Helvetica", "B", 8.5)
+                self.set_text_color(*PDF_GOLD)
+                self.set_xy(0, 103)
+                self.cell(210, 5, "LEGAL DOCUMENT", align="C")
+                self.set_font("Times", "B", 30)
+                self.set_text_color(*PDF_WHITE)
+                self.set_xy(0, 114)
+                self.cell(210, 16, title_en, align="C")
+
+        # white information card
+        rh = 13 if u else 11
+        card_y, card_x, card_w = 154, 26, 158
+        card_h = len(rows) * rh + 8
+        self.set_fill_color(*PDF_WHITE)
+        self.rect(card_x, card_y, card_w, card_h, style="F")
+        self.set_fill_color(*PDF_GOLD)
+        self.rect(card_x, card_y, card_w, 1.6, style="F")
+
+        for i, (lab_en, lab_ur, value, latin) in enumerate(rows):
+            ry = card_y + 4 + i * rh
+            if u:
+                self.set_font("Noto", "", 10)
+                self.set_text_color(*PDF_GREY)
+                self.set_xy(115, ry)
+                self.cell(62, rh, lab_ur, align="R")
+            else:
+                self.set_font("Helvetica", "B", 7)
+                self.set_text_color(*PDF_GREY)
+                self.set_xy(33, ry)
+                self.cell(62, rh, lab_en.upper())
+            if latin:
+                with self.x_lat():
+                    self.set_font("Helvetica", "B", 10)
+                    self.set_text_color(*PDF_NAVY)
+                    text = self.x_fit(latin_text(value), 78)
+                    self.set_xy(33 if u else 97, ry)
+                    self.cell(80 if not u else 80, rh, text, align="R" if u else "L")
+            else:
+                if u:
+                    self.set_font("Noto", "", 11.5)
+                else:
+                    self.set_font("Times", "B", 11.5)
+                self.set_text_color(*PDF_NAVY)
+                text = self.x_fit(self.x_txt(value), 78)
+                self.set_xy(33 if u else 97, ry)
+                self.cell(80, rh, text, align="R" if u else "L")
+            if i < len(rows) - 1:
+                self.set_draw_color(*PDF_LINE)
+                self.set_line_width(0.2)
+                self.line(33, ry + rh, 177, ry + rh)
+
+        # disclaimer
+        self.set_text_color(196, 205, 220)
+        if u:
+            self.set_font("Noto", "", 9)
+            self.set_xy(30, card_y + card_h + 8)
+            self.multi_cell(150, 11,
+                            "یہ ابتدائی مسودہ ہے؛ دستخط سے پہلے پاکستانی وکیل سے جائزہ ضرور لیں۔",
+                            align="C", wrapmode=URDU_WRAP, new_x="LMARGIN", new_y="NEXT")
+        else:
+            self.set_font("Helvetica", "", 7.5)
+            self.set_xy(30, card_y + card_h + 8)
+            self.multi_cell(150, 4.2,
+                            "This document is a preliminary draft generated by Lexora AI. It is not "
+                            "legal advice. Please have it reviewed by a qualified Pakistani lawyer "
+                            "before signing or use.",
+                            align="C", new_x="LMARGIN", new_y="NEXT")
+        with self.x_lat():
+            self.set_font("Helvetica", "", 7)
+            self.set_text_color(*PDF_GOLD)
+            self.set_xy(0, 278)
+            self.cell(210, 4, "Generated by Lexora AI", align="C")
+
+        self.set_auto_page_break(True, margin=24)
+
+    # ---------- content blocks ----------
+    def x_title(self, title, subtitle):
+        self.x_set("title")
+        self.set_x(self.l_margin)
+        self.cell(self.epw, self.x_lh("title"), self.x_txt(title), align="C",
+                  new_x="LMARGIN", new_y="NEXT")
+        y = self.get_y() + 1.5
+        self.x_diamond_rule(self.w / 2, y, 48)
+        self.set_xy(self.l_margin, y + 3.5)
+        self.x_set("small")
+        self.multi_cell(self.epw, self.x_lh("small"), self.x_txt(subtitle), align="C",
+                        wrapmode=URDU_WRAP if self.lx_urdu else "WORD",
+                        new_x="LMARGIN", new_y="NEXT")
+        self.ln(5)
+
+    def x_meta(self, items):
+        """Light info strip. items: list of (label, latin_value)."""
+        u = self.lx_urdu
+        n = len(items)
+        w = self.epw / n
+        self.x_set("label")
+        llh = self.x_lh("label")
+        H = llh + 6 + 5
+        if self.will_page_break(H + 4):
+            self.add_page()
+        y = self.get_y()
+        self.set_fill_color(*PDF_PANEL)
+        self.set_draw_color(*PDF_LINE)
+        self.set_line_width(0.25)
+        self.rect(self.l_margin, y, self.epw, H, style="DF")
+        for i, (label, value) in enumerate(items):
+            col = (n - 1 - i) if u else i
+            x = self.l_margin + col * w
+            self.x_set("label")
+            self.set_xy(x + 4, y + 2)
+            self.cell(w - 8, llh, self.x_lab(label), align=self.lx_side)
+            with self.x_lat():
+                self.set_font("Helvetica", "B", 9)
+                self.set_text_color(*PDF_NAVY)
+                self.set_xy(x + 4, y + 2 + llh)
+                self.cell(w - 8, 6, latin_text(value), align=self.lx_side)
+        self.set_xy(self.l_margin, y + H + 5)
+
+    def x_section(self, num, en, ur, keep=34):
+        u = self.lx_urdu
+        text = self.x_txt(ur if u else en)
+        self.x_set("h2")
+        lh = self.x_lh("h2") + 1
+        if self.will_page_break(lh + keep):
+            self.add_page()
+        else:
+            self.ln(2.5)
+        y = self.get_y()
+        chip = 7.5
+        left, right = self.l_margin, self.w - self.r_margin
+        cx = right - chip if u else left
+        cy = y + (lh - chip) / 2
+        self.set_fill_color(*PDF_NAVY)
+        self.rect(cx, cy, chip, chip, style="F")
+        with self.x_lat():
+            self.set_font("Helvetica", "B", 9)
+            self.set_text_color(*PDF_GOLD_L)
+            self.set_xy(cx, cy)
+            self.cell(chip, chip, str(num), align="C")
+        self.x_set("h2")
+        tw = self.epw - chip - 3
+        if u:
+            self.set_xy(left, y)
+            self.cell(tw, lh, text, align="R")
+        else:
+            self.set_xy(left + chip + 3, y)
+            self.cell(tw, lh, text.upper(), align="L")
+        line_y = y + lh + 0.6
+        self.set_draw_color(*PDF_GOLD)
+        self.set_line_width(0.35)
+        self.line(left, line_y, right, line_y)
+        self.set_line_width(0.2)
+        self.set_xy(left, line_y + 3)
+
+    def x_para(self, text, role="body", gap=2.5, align=None):
+        text = self.x_txt(text)
+        self.x_set(role)
+        lh = self.x_lh(role)
+        height = self.x_lines(text, self.epw, lh) * lh
+        if height < 70 and self.will_page_break(height):
+            self.add_page()
+            self.x_set(role)
+        self.set_x(self.l_margin)
+        self.multi_cell(self.epw, lh, text, align=align or self.lx_just,
+                        wrapmode=URDU_WRAP if self.lx_urdu else "WORD",
+                        new_x="LMARGIN", new_y="NEXT")
+        self.ln(gap)
+
+    def x_clause(self, num, text, gap=2.4):
+        """Numbered clause with hanging number."""
+        u = self.lx_urdu
+        text = self.x_txt(text)
+        self.x_set("body")
+        lh = self.x_lh("body")
+        tw = self.epw - 11
+        height = self.x_lines(text, tw, lh) * lh
+        if height < 70 and self.will_page_break(height):
+            self.add_page()
+        y = self.get_y()
+        with self.x_lat():
+            self.set_font("Helvetica", "B", 9.5)
+            self.set_text_color(*PDF_GOLD_D)
+            if u:
+                self.set_xy(self.w - self.r_margin - 10, y + 3)
+                self.cell(10, 5, str(num), align="R")
+            else:
+                self.set_xy(self.l_margin, y + 0.7)
+                self.cell(10, 5, str(num))
+        self.x_set("body")
+        self.set_xy(self.l_margin if u else self.l_margin + 11, y)
+        self.multi_cell(tw, lh, text, align=self.lx_just,
+                        wrapmode=URDU_WRAP if u else "WORD",
+                        new_x="LMARGIN", new_y="NEXT")
+        self.ln(gap)
+
+    def x_clauses(self, prefix, paragraphs):
+        for i, text in enumerate(paragraphs, 1):
+            self.x_clause(f"{prefix}.{i}" if prefix else f"{i}.", text)
+
+    # ---- cards ----
+    def _card_height(self, width, rows):
+        inner = width - 10
+        h = 3 + self.x_lh("ctitle") + 1.2
+        for label, value in rows:
+            self.x_set("label")
+            h += self.x_lh("label")
+            self.x_set("body")
+            h += self.x_lines(self.x_txt(value), inner, self.x_lh("body")) * self.x_lh("body") + 1.5
+        return h + 2.5
+
+    def _draw_card(self, x, y, w, h, title, rows):
+        u = self.lx_urdu
+        self.set_fill_color(*PDF_PANEL)
+        self.set_draw_color(*PDF_LINE)
+        self.set_line_width(0.25)
+        self.rect(x, y, w, h, style="DF")
+        self.set_fill_color(*PDF_GOLD)
+        self.rect(x + w - 1.5 if u else x, y, 1.5, h, style="F")
+        inner = w - 10
+        cy = y + 3
+        self.x_set("ctitle")
+        self.set_xy(x + 5, cy)
+        self.cell(inner, self.x_lh("ctitle"), self.x_lab(title), align=self.lx_side)
+        cy += self.x_lh("ctitle") + 1.2
+        for label, value in rows:
+            self.x_set("label")
+            self.set_xy(x + 5, cy)
+            self.cell(inner, self.x_lh("label"), self.x_lab(label), align=self.lx_side)
+            cy += self.x_lh("label")
+            self.x_set("body")
+            self.set_xy(x + 5, cy)
+            self.multi_cell(inner, self.x_lh("body"), self.x_txt(value), align=self.lx_side,
+                            wrapmode=URDU_WRAP if u else "WORD",
+                            new_x="LMARGIN", new_y="NEXT")
+            cy = self.get_y() + 1.5
+
+    def x_cards(self, cards):
+        """cards: list of 1-2 (title, rows) shown side by side."""
+        u = self.lx_urdu
+        gap = 6
+        n = len(cards)
+        w = (self.epw - gap * (n - 1)) / n
+        heights = [self._card_height(w, rows) for _, rows in cards]
+        H = max(heights)
+        if self.will_page_break(H + 4):
+            self.add_page()
+        y = self.get_y()
+        for i, (title, rows) in enumerate(cards):
+            col = (n - 1 - i) if u else i
+            self._draw_card(self.l_margin + col * (w + gap), y, w, H, title, rows)
+        self.set_xy(self.l_margin, y + H + 4)
+
+    def x_banner(self, label, text):
+        u = self.lx_urdu
+        text = self.x_txt(text)
+        self.x_set("banner")
+        lh = self.x_lh("banner")
+        inner = self.epw - 14
+        self.set_x(self.l_margin)
+        lines = self.x_lines(text, inner, lh)
+        self.x_set("label")
+        llh = self.x_lh("label")
+        H = llh + lines * lh + 7
+        if self.will_page_break(H + 4):
+            self.add_page()
+        y = self.get_y()
+        self.set_fill_color(*PDF_NAVY)
+        self.rect(self.l_margin, y, self.epw, H, style="F")
+        self.set_fill_color(*PDF_GOLD)
+        self.rect(self.w - self.r_margin - 1.8 if u else self.l_margin, y, 1.8, H, style="F")
+        self.set_font("Noto", "", 9.5) if u else self.set_font("Helvetica", "B", 6.8)
+        self.set_text_color(*PDF_GOLD_L)
+        self.set_xy(self.l_margin + 7, y + 2.5)
+        self.cell(inner, llh, self.x_lab(label), align=self.lx_side)
+        self.x_set("banner")
+        self.set_xy(self.l_margin + 7, y + 2.5 + llh)
+        self.multi_cell(inner, lh, text, align=self.lx_side,
+                        wrapmode=URDU_WRAP if u else "WORD",
+                        new_x="LMARGIN", new_y="NEXT")
+        self.set_xy(self.l_margin, y + H + 5)
+
+    # ---- signatures / fields ----
+    def x_sign_row(self, blocks, space=18):
+        """blocks: list of (caption, name_below, text_above). Draws a row of lines."""
+        u = self.lx_urdu
+        n = len(blocks)
+        gap = 9
+        w = (self.epw - gap * (n - 1)) / n
+        self.x_set("label")
+        clh = self.x_lh("label")
+        self.x_set("bold")
+        nlh = self.x_lh("bold")
+        if any(not _blank(b[2]) for b in blocks):
+            space = max(space, nlh + 1)
+        has_below = any(not _blank(b[1]) for b in blocks)
+        H = space + 1 + clh + (nlh + 1 if has_below else 0) + 2
+        if self.will_page_break(H + 3):
+            self.add_page()
+        y = self.get_y()
+        for i, (caption, below, above) in enumerate(blocks):
+            col = (n - 1 - i) if u else i
+            x = self.l_margin + col * (w + gap)
+            if not _blank(above):
+                above = str(above)
+                if u and _is_ascii(above):
+                    with self.x_lat():
+                        self.set_font("Helvetica", "B", 10)
+                        self.set_text_color(*PDF_NAVY)
+                        self.set_xy(x, y + space - nlh)
+                        self.cell(w, nlh, above, align=self.lx_side)
+                else:
+                    self.x_set("bold")
+                    self.set_xy(x, y + space - nlh)
+                    self.cell(w, nlh, self.x_fit(self.x_txt(above), w), align=self.lx_side)
+            self.set_draw_color(*PDF_NAVY)
+            self.set_line_width(0.3)
+            self.line(x, y + space, x + w, y + space)
+            self.x_set("label")
+            self.set_xy(x, y + space + 1)
+            self.cell(w, clh, self.x_lab(caption), align=self.lx_side)
+            if not _blank(below):
+                self.x_set("bold")
+                self.set_xy(x, y + space + 1 + clh)
+                self.cell(w, nlh, self.x_fit(self.x_txt(below), w), align=self.lx_side)
+        self.set_line_width(0.2)
+        self.set_xy(self.l_margin, y + H + 3)
+
+    def x_thumb_and_sign(self, cap_thumb, cap_sign, name):
+        u = self.lx_urdu
+        box_w, box_h = 38, 38
+        self.x_set("label")
+        clh = self.x_lh("label")
+        H = box_h + clh + 6
+        if self.will_page_break(H + 3):
+            self.add_page()
+        y = self.get_y()
+        left, right = self.l_margin, self.w - self.r_margin
+        bx = right - box_w if u else left
+        self.set_draw_color(*PDF_GOLD)
+        self.set_line_width(0.4)
+        self.rect(bx, y, box_w, box_h)
+        self.x_set("label")
+        self.set_xy(bx, y + box_h + 1)
+        self.cell(box_w, clh, self.x_lab(cap_thumb), align="C")
+        sx0 = left if u else left + box_w + 14
+        sx1 = right - box_w - 14 if u else right
+        self.set_draw_color(*PDF_NAVY)
+        self.set_line_width(0.3)
+        self.line(sx0, y + 30, sx1, y + 30)
+        self.x_set("label")
+        self.set_xy(sx0, y + 31)
+        self.cell(sx1 - sx0, clh, self.x_lab(cap_sign), align=self.lx_side)
+        if not _blank(name):
+            self.x_set("bold")
+            self.set_xy(sx0, y + 31 + clh)
+            self.cell(sx1 - sx0, self.x_lh("bold"),
+                      self.x_fit(self.x_txt(name), sx1 - sx0), align=self.lx_side)
+        self.set_line_width(0.2)
+        self.set_xy(left, y + H + 4)
+
+
+# ---------------------------------------------------------
+# Document templates
+# ---------------------------------------------------------
+def _tpl_notice(p, v, ref, today):
+    u = p.lx_urdu
+    T = (lambda en, ur: ur if u else en)
+    days = v("Reply Period")
+
+    p.x_title(T("Legal Notice", "قانونی نوٹس"),
+              T("Formal notice issued under the applicable laws of Pakistan",
+                "پاکستان کے مروجہ قوانین کے تحت جاری کردہ باضابطہ نوٹس"))
+    p.x_meta([(T("Reference No.", "حوالہ نمبر"), ref),
+              (T("Date of Notice", "نوٹس کی تاریخ"), v("Notice Date"))])
+    p.x_cards([
+        (T("From (Sender)", "نوٹس بھیجنے والا"),
+         [(T("Name", "نام"), v("Sender Name")), (T("Address", "پتہ"), v("Sender Address"))]),
+        (T("To (Recipient)", "نوٹس وصول کنندہ"),
+         [(T("Name", "نام"), v("Receiver Name")), (T("Address", "پتہ"), v("Receiver Address"))]),
+    ])
+    p.x_banner(T("Subject", "موضوع"), v("Subject"))
+    p.x_para(T("Sir / Madam,", "محترم/محترمہ،"), role="bold", gap=1.5)
+    p.x_para(T(
+        f"TAKE NOTICE that I, {v('Sender Name')}, hereby serve upon you, {v('Receiver Name')}, "
+        "this legal notice on the facts and grounds stated below:",
+        f"بذریعہ ہذا، میں {v('Sender Name')} آپ {v('Receiver Name')} کو درج ذیل حقائق اور "
+        "قانونی بنیادوں پر یہ قانونی نوٹس بھیجتا/بھیجتی ہوں:"))
+
+    p.x_section(1, "Facts and Legal Grounds", "حقائق اور قانونی بنیادیں")
+    p.x_clauses("1", _paras(v("Notice Details")))
+
+    p.x_section(2, "Demands", "مطالبات")
+    p.x_clause("2.1", T(
+        "You are hereby called upon to comply with the demands, and to remedy the matters, "
+        "set out in this notice.",
+        "آپ سے مطالبہ کیا جاتا ہے کہ اس نوٹس میں بیان کردہ مطالبات پورے کریں اور مذکورہ "
+        "معاملات کا ازالہ کریں۔"))
+    p.x_clause("2.2", T(
+        "Compliance must be completed in full and confirmed to the sender in writing.",
+        "تعمیل مکمل طور پر کی جائے اور اس کی تحریری اطلاع نوٹس بھیجنے والے کو دی جائے۔"))
+
+    p.x_section(3, "Response Deadline", "جواب کی مدت")
+    p.x_clause("3.1", T(
+        f"You are required to respond and comply within {days} from the date of receipt "
+        "of this notice.",
+        f"آپ اس نوٹس کی وصولی کی تاریخ سے {days} کے اندر جواب دینے اور تعمیل کرنے کے پابند ہیں۔"))
+
+    p.x_section(4, "Consequences of Non-Compliance", "عدم تعمیل کے نتائج")
+    p.x_clause("4.1", T(
+        "Failing compliance within the stated period, the sender shall be at liberty to "
+        "initiate appropriate civil and/or criminal proceedings before the competent court "
+        "or forum, entirely at your risk as to costs and consequences.",
+        "مقررہ مدت میں تعمیل نہ کرنے کی صورت میں نوٹس بھیجنے والا مجاز عدالت یا فورم میں مناسب "
+        "دیوانی اور/یا فوجداری کارروائی شروع کرنے کا حق رکھتا ہے، جس کے تمام اخراجات اور "
+        "نتائج کی ذمہ داری آپ پر ہوگی۔"))
+    p.x_clause("4.2", T(
+        "This notice is issued without prejudice to all other rights and remedies available "
+        "to the sender under law.",
+        "یہ نوٹس نوٹس بھیجنے والے کے دیگر تمام قانونی حقوق اور چارہ جوئی کو متاثر کیے بغیر "
+        "جاری کیا جاتا ہے۔"))
+
+    p.x_section(5, "Signature and Dispatch Details", "دستخط اور ترسیل کی تفصیلات", keep=60)
+    p.x_sign_row([(T("Signature of Sender", "دستخط (نوٹس بھیجنے والا)"),
+                   v("Sender Name"), "")], space=20)
+    p.x_sign_row([(T("Date", "تاریخ"), "", v("Notice Date")),
+                  (T("Place", "مقام"), "", "")], space=0)
+    p.x_sign_row([
+        (T("Mode of dispatch (registered post / courier / email)",
+           "ارسال کا طریقہ (رجسٹرڈ ڈاک / کوریئر / ای میل)"), "", ""),
+        (T("Receipt / tracking no.", "رسید / ٹریکنگ نمبر"), "", ""),
+        (T("Date of dispatch", "ارسال کی تاریخ"), "", ""),
+    ], space=14)
+
+
+def _tpl_affidavit(p, v, ref, today):
+    u = p.lx_urdu
+    T = (lambda en, ur: ur if u else en)
+    father = v("Father's Name")
+
+    p.x_title(T("Affidavit", "حلف نامہ"),
+              T("Sworn statement made on oath or solemn affirmation",
+                "حلفیہ بیان بصورت قسم یا پختہ اقرار"))
+    p.x_meta([(T("Reference No.", "حوالہ نمبر"), ref),
+              (T("Date of Affidavit", "حلف نامے کی تاریخ"), v("Date"))])
+    p.x_cards([
+        (T("Deponent", "حلف کنندہ"),
+         [(T("Full name", "نام"), v("Applicant Name")),
+          (T("Father's name", "ولدیت"), v("Father's Name"))]),
+        (T("Identification & Residence", "شناخت اور رہائش"),
+         [(T("CNIC number", "شناختی کارڈ نمبر"), v("CNIC Number")),
+          (T("Address", "پتہ"), v("Address"))]),
+    ])
+    p.x_para(T(
+        f"I, {v('Applicant Name')}, son/daughter of {father}, "
+        f"holder of CNIC No. {v('CNIC Number')}, resident of {v('Address')}, do hereby "
+        "solemnly affirm and declare on oath as under:",
+        f"میں، {v('Applicant Name')}، ولد/بنتِ {father}، "
+        f"شناختی کارڈ نمبر {v('CNIC Number')}، ساکن {v('Address')}، حلفاً بیان کرتا/کرتی ہوں کہ:"))
+
+    p.x_section(1, "Declarations", "بیانِ حلفی")
+    p.x_clauses("", _paras(v("Statement")))
+
+    p.x_section(2, "Verification", "تصدیق", keep=60)
+    p.x_para(T(
+        "I, the above-named deponent, do hereby verify on oath that the contents of the above "
+        "affidavit are true and correct to the best of my knowledge and belief, and that "
+        "nothing has been concealed therein.",
+        "میں تصدیق کرتا/کرتی ہوں کہ مندرجہ بالا حلف نامے کے مندرجات میرے علم اور یقین کے مطابق "
+        "درست اور صحیح ہیں اور ان میں کوئی امر پوشیدہ نہیں رکھا گیا۔"))
+    p.x_sign_row([(T("Date", "تاریخ"), "", v("Date")),
+                  (T("Place of verification", "مقامِ تصدیق"), "", "")], space=0)
+
+    p.x_section(3, "Signature and Thumb Impression",
+                "حلف کنندہ کے دستخط اور انگوٹھے کا نشان", keep=62)
+    p.x_thumb_and_sign(T("Thumb impression", "انگوٹھے کا نشان"),
+                       T("Signature of Deponent", "دستخط حلف کنندہ"),
+                       v("Applicant Signature"))
+
+    p.x_section(4, "Attestation - Oath Commissioner", "توثیق - اوتھ کمشنر", keep=80)
+    p.x_para(T(
+        "Solemnly affirmed and signed before me by the above-named deponent, who has been "
+        "identified by his/her Computerised National Identity Card (CNIC).",
+        "مذکورہ حلف کنندہ نے میرے روبرو حلف اٹھایا اور دستخط کیے؛ اس کی شناخت قومی شناختی "
+        "کارڈ کے ذریعے کی گئی۔"))
+    p.x_sign_row([(T("Name of Oath Commissioner / Notary Public",
+                     "نام (اوتھ کمشنر / نوٹری پبلک)"), "", ""),
+                  (T("Registration / seal no.", "رجسٹریشن / مہر نمبر"), "", "")], space=16)
+    p.x_sign_row([(T("Date and place", "تاریخ اور مقام"), "", ""),
+                  (T("Signature and official seal", "دستخط اور سرکاری مہر"), "", "")], space=16)
+
+
+def _tpl_rent(p, v, ref, today, ns_values):
+    u = p.lx_urdu
+    T = (lambda en, ur: ur if u else en)
+    start = v("Start Date")
+    rent = v("Monthly Rent")
+    deposit = v("Security Deposit")
+    pay = v("Payment Date")
+    maint = v("Maintenance")
+    term = v("Termination Conditions")
+
+    p.x_title(T("Rent Agreement", "کرایہ نامہ"),
+              T("Residential / commercial tenancy agreement between landlord and tenant",
+                "مالک مکان اور کرایہ دار کے درمیان معاہدۂ کرایہ داری"))
+    p.x_meta([(T("Reference No.", "حوالہ نمبر"), ref),
+              (T("Agreement Date", "معاہدے کی تاریخ"), start)])
+    p.x_para(T(
+        f"This Rent Agreement is made at ______________ on {start}, between:",
+        f"یہ کرایہ نامہ بمقام ______________ بتاریخ {start} کو طے پایا، درمیان:"))
+    p.x_cards([
+        (T("Landlord (First Party)", "فریقِ اول (مالک مکان)"),
+         [(T("Name", "نام"), v("Landlord"))]),
+        (T("Tenant (Second Party)", "فریقِ دوم (کرایہ دار)"),
+         [(T("Name", "نام"), v("Tenant"))]),
+    ])
+    p.x_cards([
+        (T("Property & Term", "جائیداد اور مدت"),
+         [(T("Property", "جائیداد"), v("Property Address")),
+          (T("Duration", "مدت"), v("Duration")),
+          (T("Start date", "تاریخ آغاز"), start)]),
+        (T("Rent & Deposit", "کرایہ اور ضمانت"),
+         [(T("Monthly rent", "ماہانہ کرایہ"), rent),
+          (T("Security deposit", "ضمانتی رقم"), deposit),
+          (T("Payment date", "ادائیگی کی تاریخ"), pay)]),
+    ])
+
+    p.x_section(1, "Property Let", "کرایہ پر دی گئی جائیداد")
+    p.x_clause("1.1", T(
+        f"The Landlord lets, and the Tenant takes on rent, the following premises: "
+        f"{v('Property Address')}",
+        f"فریقِ اول مندرجہ ذیل جائیداد فریقِ دوم کو کرائے پر دیتا ہے اور فریقِ دوم اسے کرائے پر "
+        f"لیتا ہے: {v('Property Address')}"))
+
+    p.x_section(2, "Term of Agreement", "معاہدے کی مدت")
+    p.x_clause("2.1", T(
+        f"This Agreement takes effect on {start} and shall remain in force for "
+        f"{v('Duration')}.",
+        f"یہ معاہدہ {start} سے نافذ ہوگا اور اس کی مدت {v('Duration')} ہوگی۔"))
+
+    p.x_section(3, "Monthly Rent", "ماہانہ کرایہ")
+    if pay in ns_values:
+        p.x_clause("3.1", T(
+            f"The monthly rent for the premises is {rent}, payable by the Tenant to the "
+            "Landlord every month on a date mutually agreed in writing.",
+            f"جائیداد کا ماہانہ کرایہ {rent} مقرر ہوا، جو فریقِ دوم ہر ماہ فریقِ اول کو باہمی طور پر "
+            "طے شدہ تاریخ تک ادا کرے گا۔"))
+    else:
+        p.x_clause("3.1", T(
+            f"The monthly rent for the premises is {rent}, payable by the Tenant to the "
+            f"Landlord every month. Payment date: {pay}.",
+            f"جائیداد کا ماہانہ کرایہ {rent} مقرر ہوا، جو فریقِ دوم ہر ماہ فریقِ اول کو ادا کرے گا۔ "
+            f"ادائیگی کی تاریخ: {pay}۔"))
+
+    p.x_section(4, "Security Deposit", "ضمانتی رقم")
+    p.x_clause("4.1", T(
+        f"The Tenant has paid a security deposit of {deposit} to the Landlord, refundable at "
+        "the end of the tenancy after lawful deductions for unpaid dues or damage.",
+        f"فریقِ دوم نے ضمانتی رقم {deposit} فریقِ اول کو ادا کی، جو معاہدے کے اختتام پر بقایاجات "
+        "یا نقصان کی قانونی کٹوتی کے بعد واپس کی جائے گی۔"))
+
+    p.x_section(5, "Maintenance and Repairs", "مرمت اور دیکھ بھال")
+    if maint in ns_values:
+        p.x_clause("5.1", T(
+            "Maintenance and repair responsibilities shall be as mutually agreed by the parties.",
+            "مرمت اور دیکھ بھال کی ذمہ داری فریقین کی باہمی رضامندی سے طے ہوگی۔"))
+    else:
+        p.x_clause("5.1", T(f"Maintenance and repairs: {maint}",
+                            f"مرمت اور دیکھ بھال کی ذمہ داری: {maint}"))
+
+    p.x_section(6, "General Terms and Conditions", "عمومی شرائط و ضوابط")
+    general = [
+        (T("The Tenant shall use the premises only for the lawful purpose for which they are "
+           "let and shall not sublet or part with possession without the Landlord's prior "
+           "written consent.",
+           "فریقِ دوم جائیداد کو صرف قانونی مقصد کے لیے استعمال کرے گا اور فریقِ اول کی تحریری "
+           "اجازت کے بغیر اسے کسی اور کو کرائے پر یا ذیلی کرائے پر نہیں دے گا۔")),
+        (T("The Tenant shall keep the premises in good condition, subject to normal wear and "
+           "tear, and shall pay all electricity, gas, water and other utility bills during "
+           "the tenancy.",
+           "فریقِ دوم جائیداد کو اچھی حالت میں رکھے گا اور بجلی، گیس، پانی اور دیگر یوٹیلیٹی "
+           "بلز بروقت ادا کرے گا۔")),
+        (T("The Landlord or an authorised representative may inspect the premises at "
+           "reasonable times after giving reasonable prior notice to the Tenant.",
+           "فریقِ اول مناسب پیشگی اطلاع کے بعد معائنے کے لیے جائیداد میں داخل ہو سکتا ہے۔")),
+        (T("Any change to this Agreement is valid only if made in writing and signed by "
+           "both parties.",
+           "اس معاہدے میں کوئی بھی تبدیلی صرف دونوں فریقین کی تحریری رضامندی اور دستخط سے ہوگی۔")),
+        (T("This Agreement is governed by the applicable laws of Pakistan.",
+           "یہ معاہدہ پاکستان کے متعلقہ قوانین کے تابع ہوگا۔")),
+    ]
+    p.x_clauses("6", general)
+
+    p.x_section(7, "Termination", "معاہدے کا خاتمہ")
+    term_clauses = [] if term in ns_values else _paras(term)
+    term_clauses.append(T(
+        "On expiry or termination, the Tenant shall hand over vacant possession of the "
+        "premises to the Landlord, and the security deposit shall be refunded subject to "
+        "lawful deductions.",
+        "معاہدہ ختم ہونے پر فریقِ دوم جائیداد کا خالی قبضہ فریقِ اول کے حوالے کرے گا اور ضمانتی "
+        "رقم قانونی کٹوتیوں کے بعد واپس کی جائے گی۔"))
+    p.x_clauses("7", term_clauses)
+
+    p.x_section(8, "Execution and Witnesses", "دستخط اور گواہان", keep=90)
+    p.x_para(T(
+        "IN WITNESS WHEREOF, the parties have signed this Agreement of their own free will on "
+        "the date and at the place first written above.",
+        "فریقین نے اس معاہدے پر مذکورہ تاریخ اور مقام پر اپنی رضامندی سے دستخط کیے۔"))
+    p.x_sign_row([(T("Date", "تاریخ"), "", start),
+                  (T("Place", "مقام"), "", "")], space=0)
+    p.x_sign_row([(T("Landlord (First Party)", "فریقِ اول (مالک مکان)"),
+                   v("Landlord Signature"), ""),
+                  (T("Tenant (Second Party)", "فریقِ دوم (کرایہ دار)"),
+                   v("Tenant Signature"), "")], space=22)
+    p.x_sign_row([(T("Witness 1 - signature", "گواہ نمبر 1 - دستخط"), v("First Witness"), ""),
+                  (T("Witness 2 - signature", "گواہ نمبر 2 - دستخط"), v("Second Witness"), "")],
+                 space=20)
+    p.x_sign_row([(T("Witness 1 - CNIC no.", "گواہ نمبر 1 - شناختی کارڈ نمبر"), "", ""),
+                  (T("Witness 2 - CNIC no.", "گواہ نمبر 2 - شناختی کارڈ نمبر"), "", "")],
+                 space=12)
+
+
+PDF_REQUIRED = {
+    "Rent Agreement": ["Landlord", "Tenant", "Property Address", "Monthly Rent", "Duration"],
+    "Affidavit": ["Applicant Name", "Father's Name", "CNIC Number", "Address", "Statement"],
+    "Legal Notice": ["Sender Name", "Sender Address", "Receiver Name", "Receiver Address",
+                     "Subject", "Notice Details"],
+}
+PDF_CODES = {"Rent Agreement": "RNT", "Affidavit": "AFF", "Legal Notice": "NOT"}
+
 
 def build_pdf(details, language, document_type):
-    pdf = FPDF(format="A4")
-    pdf.set_margins(15, 15, 15)
-    pdf.set_auto_page_break(auto=True, margin=20)
+    urdu = language == "اردو"
+    if document_type not in DOC_TITLES_UR:
+        raise ValueError(f"Unknown document type: {document_type}")
+
+    data = {}
+    for en_label, _ur_label, value in details:
+        data[en_label] = "" if value is None else str(value).strip()
+
+    missing = [name for name in PDF_REQUIRED[document_type] if not data.get(name)]
+    if missing:
+        raise ValueError("Missing required field(s): " + ", ".join(missing))
+
+    def v(key):
+        return data.get(key, "")
+
+    today = date.today().strftime("%d-%m-%Y")
+    ref = f"LX-{PDF_CODES[document_type]}-{date.today().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+    ns_values = ("Not specified", "درج نہیں")
+
+    pdf = LexoraPDF(urdu, document_type, ref)
+
+    # ---- cover page ----
+    rows = [
+        ("Reference ID", "حوالہ شناخت", ref, True),
+        ("Date Generated", "تاریخِ تیاری", today, True),
+        ("Language", "زبان", "اردو" if urdu else "English", False),
+        ("Status", "حیثیت", "ابتدائی مسودہ" if urdu else "Preliminary Draft", False),
+    ]
+    if document_type == "Legal Notice":
+        rows += [("Sender", "نوٹس بھیجنے والا", v("Sender Name"), False),
+                 ("Recipient", "وصول کنندہ", v("Receiver Name"), False)]
+    elif document_type == "Affidavit":
+        rows += [("Deponent", "حلف کنندہ", v("Applicant Name"), False)]
+    else:
+        rows += [("Landlord", "مالک مکان", v("Landlord"), False),
+                 ("Tenant", "کرایہ دار", v("Tenant"), False)]
+    pdf.x_cover(document_type.upper(), rows)
+
+    # ---- body ----
     pdf.add_page()
-    pdf.set_title(f"Lexora AI - {document_type}")
+    if document_type == "Legal Notice":
+        _tpl_notice(pdf, v, ref, today)
+    elif document_type == "Affidavit":
+        _tpl_affidavit(pdf, v, ref, today)
+    else:
+        _tpl_rent(pdf, v, ref, today, ns_values)
 
-    if language == "اردو":
-        font_path = Path(__file__).resolve().parent / "NotoNastaliqUrdu-Regular.ttf"
-        if not font_path.is_file():
-            raise FileNotFoundError(
-                "Urdu font file missing. Place NotoNastaliqUrdu-Regular.ttf "
-                "in the same folder as app.py."
-            )
-        pdf.add_font("Noto", fname=str(font_path))
-        if not hasattr(pdf, "set_text_shaping"):
-            raise RuntimeError(
-                "Urdu shaping is unavailable. Install fpdf2 and uharfbuzz (see requirements.txt)."
-            )
-        try:
-            pdf.set_text_shaping(
-                use_shaping_engine=True, direction="rtl", script="arab", language="urd"
-            )
-        except Exception as exc:
-            raise RuntimeError(
-                "Urdu shaping could not start. Check fpdf2, uharfbuzz and the Urdu font."
-            ) from exc
-
-        pdf.set_font("Noto", size=19)
-        pdf.multi_cell(180, 18, DOC_TITLES_UR[document_type], align="R",
-                       wrapmode="CHAR", new_x="LMARGIN", new_y="NEXT")
-        pdf.set_draw_color(198, 164, 91)
-        pdf.line(15, pdf.get_y(), 195, pdf.get_y())
-        pdf.ln(7)
-        pdf.set_font("Noto", size=13)
-        for _, ur_label, value in details:
-            text = f"{ur_label}: {value}"
-            pdf.multi_cell(180, 17, text, align="R", wrapmode="CHAR",
-                           new_x="LMARGIN", new_y="NEXT")
-            pdf.ln(2)
-        pdf.ln(5)
-        pdf.multi_cell(
-            180, 17,
-            "اہم نوٹ: یہ صرف ابتدائی مسودہ ہے۔ دستخط یا استعمال سے پہلے "
-            "پاکستانی وکیل سے اس کا جائزہ ضرور کروائیں۔",
-            align="R", wrapmode="CHAR", new_x="LMARGIN", new_y="NEXT"
-        )
+    if urdu:
         filename = f"LexoraAI_Urdu_{document_type.replace(' ', '_')}.pdf"
         label = "اردو PDF ڈاؤن لوڈ کریں"
     else:
-        titles = {
-            "Rent Agreement": "RENT AGREEMENT",
-            "Affidavit": "AFFIDAVIT",
-            "Legal Notice": "LEGAL NOTICE",
-        }
-        pdf.set_font("Helvetica", "B", 18)
-        pdf.set_text_color(20, 36, 58)
-        pdf.multi_cell(180, 12, titles[document_type], align="C",
-                       new_x="LMARGIN", new_y="NEXT")
-        pdf.set_font("Helvetica", size=9)
-        pdf.set_text_color(100, 110, 125)
-        pdf.multi_cell(180, 6, "Draft generated on " + date.today().strftime("%d-%m-%Y"),
-                       align="C", new_x="LMARGIN", new_y="NEXT")
-        pdf.set_draw_color(198, 164, 91)
-        pdf.line(15, pdf.get_y() + 1, 195, pdf.get_y() + 1)
-        pdf.ln(7)
-        for en_label, _, value in details:
-            pdf.set_font("Helvetica", "B", 11)
-            pdf.set_text_color(20, 36, 58)
-            pdf.multi_cell(180, 7, latin_text(en_label) + ":",
-                           new_x="LMARGIN", new_y="NEXT")
-            pdf.set_font("Helvetica", size=11)
-            pdf.set_text_color(40, 52, 67)
-            pdf.multi_cell(180, 7, latin_text(value),
-                           new_x="LMARGIN", new_y="NEXT")
-            pdf.ln(2)
-        pdf.ln(5)
-        pdf.set_font("Helvetica", size=9)
-        pdf.multi_cell(
-            180, 6,
-            "Important: This is a preliminary draft only. A qualified Pakistani "
-            "lawyer should review this document before signing or use.",
-            new_x="LMARGIN", new_y="NEXT"
-        )
         filename = f"LexoraAI_English_{document_type.replace(' ', '_')}.pdf"
         label = "Download English PDF"
 
